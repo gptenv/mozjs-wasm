@@ -2,6 +2,9 @@
 # Changes to this workflow must be reviewed carefully!
 name: Publish
 
+permissions:
+  contents: read
+
 # Workflow triggers should be strictly controlled,
 # as this will trigger publishing to crates.io.
 on:
