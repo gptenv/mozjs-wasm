@@ -26,16 +26,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Removed 'c-cpp' language because the large vendored SpiderMonkey C++ source
-          # causes out-of-memory failures on standard runners during CodeQL analysis
-          # even with paths-ignore. The C++ is upstream code and not our responsibility.
+          - language: c-cpp
+            build-mode: none
           - language: python
             build-mode: none
           - language: rust
             build-mode: none
-          # Removed 'actions' language because it conflicts with default CodeQL setup enabled on the repo.
-          # Advanced SARIF uploads are rejected when default setup is active.
-          # To fully use advanced setup (recommended for large codebases with paths-ignore), disable default setup in repo Settings > Code security and analysis.
+          - language: actions
+            build-mode: none
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
