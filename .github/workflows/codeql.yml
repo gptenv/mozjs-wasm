@@ -26,8 +26,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - language: c-cpp
-            build-mode: none
+          # Removed 'c-cpp' language because the large vendored SpiderMonkey C++ source
+          # causes out-of-memory failures on standard runners during CodeQL analysis
+          # even with paths-ignore. The C++ is upstream code and not our responsibility.
           - language: python
             build-mode: none
           - language: rust
