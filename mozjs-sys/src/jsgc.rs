@@ -13,11 +13,31 @@ use std::mem;
 use std::ptr;
 
 extern "C" {
-    fn Servo_JS_HeapObjectWriteBarriers(value: *mut *mut JSObject, previous: *mut JSObject, next: *mut JSObject);
-    fn Servo_JS_HeapStringWriteBarriers(value: *mut *mut JSString, previous: *mut JSString, next: *mut JSString);
-    fn Servo_JS_HeapBigIntWriteBarriers(value: *mut *mut JS::BigInt, previous: *mut JS::BigInt, next: *mut JS::BigInt);
-    fn Servo_JS_HeapScriptWriteBarriers(value: *mut *mut JSScript, previous: *mut JSScript, next: *mut JSScript);
-    fn Servo_JS_HeapValueWriteBarriers(value: *mut JS::Value, previous: *const JS::Value, next: *const JS::Value);
+    fn Servo_JS_HeapObjectWriteBarriers(
+        value: *mut *mut JSObject,
+        previous: *mut JSObject,
+        next: *mut JSObject,
+    );
+    fn Servo_JS_HeapStringWriteBarriers(
+        value: *mut *mut JSString,
+        previous: *mut JSString,
+        next: *mut JSString,
+    );
+    fn Servo_JS_HeapBigIntWriteBarriers(
+        value: *mut *mut JS::BigInt,
+        previous: *mut JS::BigInt,
+        next: *mut JS::BigInt,
+    );
+    fn Servo_JS_HeapScriptWriteBarriers(
+        value: *mut *mut JSScript,
+        previous: *mut JSScript,
+        next: *mut JSScript,
+    );
+    fn Servo_JS_HeapValueWriteBarriers(
+        value: *mut JS::Value,
+        previous: *const JS::Value,
+        next: *const JS::Value,
+    );
 }
 
 /// A trait for JS types that can be registered as roots.

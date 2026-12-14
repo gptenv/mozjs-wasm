@@ -595,7 +595,10 @@ fn build_trimmed_wasi_libc(wasm_lib_dir: &Path, build_dir: &Path) {
         .args(worker_libc_trimmed_objects_to_remove())
         .status()
         .expect("run ar to trim wasi-sysroot libc.a");
-    assert!(status.success(), "ar d failed while trimming wasi-sysroot libc.a");
+    assert!(
+        status.success(),
+        "ar d failed while trimming wasi-sysroot libc.a"
+    );
 }
 
 fn build_worker_libc_shim(build_dir: &Path) {
@@ -633,7 +636,10 @@ fn link_static_lib_binaries(build_dir: &Path) {
         let wasm_lib_dir = env::var_os("WASM_CXX_LIB_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("/usr/share/wasi-sysroot/lib/wasm32-wasi"));
-        assert!(wasm_lib_dir.join("libc++.a").exists(), "missing wasm libc++ archive");
+        assert!(
+            wasm_lib_dir.join("libc++.a").exists(),
+            "missing wasm libc++ archive"
+        );
         println!("cargo:rustc-link-search=native={}", wasm_lib_dir.display());
         // `-bundle` on every wasi-sysroot static lib below: Rust's default
         // modifier for `cargo:rustc-link-lib=static=NAME` is `+bundle`,
