@@ -32,8 +32,9 @@ jobs:
             build-mode: none
           - language: rust
             build-mode: none
-          - language: actions
-            build-mode: none
+          # Removed 'actions' language because it conflicts with default CodeQL setup enabled on the repo.
+          # Advanced SARIF uploads are rejected when default setup is active.
+          # To fully use advanced setup (recommended for large codebases with paths-ignore), disable default setup in repo Settings > Code security and analysis.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
