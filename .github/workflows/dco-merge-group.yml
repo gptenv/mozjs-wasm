@@ -2,6 +2,10 @@
 # Because of https://github.com/dcoapp/app/issues/199
 
 name: DCO
+
+permissions:
+  contents: read
+
 on:
   merge_group:
 
