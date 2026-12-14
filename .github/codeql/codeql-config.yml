@@ -1,0 +1,10 @@
+name: "CodeQL config"
+
+# Ignore the large vendored SpiderMonkey C++ source tree.
+# It is upstream code and causes out-of-memory failures on standard runners
+# during CodeQL analysis (build-mode: none).
+paths-ignore:
+  - 'mozjs-sys/mozjs/**'
+  - 'mozjs-extracted-crates/**'
+  - '**/*.data'
+  - '**/tests/data/**'
