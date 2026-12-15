@@ -56,3 +56,12 @@ pub unsafe extern "C" fn mozilla_properties_glue_add_property_ranges(
     }
     true
 }
+
+extern "C" {
+    fn js_irregexp_add_range_to_zone_list(
+        list: *mut c_void,
+        zone: *mut c_void,
+        start: u32,
+        inclusive_end: u32,
+    );
+}
