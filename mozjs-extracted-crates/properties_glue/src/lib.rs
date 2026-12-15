@@ -7,7 +7,6 @@ use core::ffi::c_void;
 use core::ffi::CStr;
 use icu_collections::codepointinvlist::CodePointInversionListBuilder;
 
-
 #[no_mangle]
 pub unsafe extern "C" fn mozilla_properties_glue_add_property_ranges(
     list: *mut c_void,
