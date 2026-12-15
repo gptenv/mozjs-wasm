@@ -7,17 +7,6 @@ use core::ffi::c_void;
 use core::ffi::CStr;
 use icu_collections::codepointinvlist::CodePointInversionListBuilder;
 
-#[no_mangle]
-pub unsafe extern "C" fn js_irregexp_add_range_to_zone_list(
-    _list: *mut c_void,
-    _zone: *mut c_void,
-    _start: u32,
-    _inclusive_end: u32,
-) {
-    // Temporary stub to satisfy linking; the real implementation is in
-    // SpiderMonkey ZoneShimFFI.cpp. This should be removed once the
-    // symbol is correctly exported from the static library.
-}
 
 #[no_mangle]
 pub unsafe extern "C" fn mozilla_properties_glue_add_property_ranges(
