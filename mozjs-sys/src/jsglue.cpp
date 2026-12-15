@@ -1325,15 +1325,3 @@ JSString* const* StackGCVectorStringAtIndex(
 }
 
 }  // extern "C"
-
-// Temporary stub to satisfy linking for js_irregexp_add_range_to_zone_list.
-// The real implementation is in SpiderMonkey's ZoneShimFFI.cpp but is not
-// currently exported/linked correctly in this build configuration.
-extern "C" void js_irregexp_add_range_to_zone_list(
-    void* list, void* zone, uint32_t start, uint32_t inclusive_end) {
-  // No-op stub.
-  (void)list;
-  (void)zone;
-  (void)start;
-  (void)inclusive_end;
-}
