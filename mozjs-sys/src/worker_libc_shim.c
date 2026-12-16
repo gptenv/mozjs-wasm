@@ -88,7 +88,7 @@ extern uint64_t servo_worker_monotonic_now_ns(void);
 __attribute__((import_module("env"), import_name("worker_unix_time_now_ns")))
 extern uint64_t worker_unix_time_now_ns(void);
 
-WORKER_WEAK int clock_gettime(int clk_id, struct worker_timespec *tp) {
+WORKER_WEAK int clock_gettime(int clk_id, struct worker_timespec* tp) {
   uint64_t ns = (clk_id == WORKER_CLOCK_MONOTONIC) ? servo_worker_monotonic_now_ns()
                                                     : worker_unix_time_now_ns();
   tp->tv_sec = (long long)(ns / 1000000000ULL);
@@ -99,7 +99,7 @@ WORKER_WEAK int clock_gettime(int clk_id, struct worker_timespec *tp) {
 /* time_t is 64-bit here (see the struct comment above) -- this must return
  * long long, not long, or the wasm function signature itself (i64 vs i32
  * return) mismatches what real callers compiled against <time.h> expect. */
-WORKER_WEAK long long time(long long *out) {
+WORKER_WEAK long long time(long long* out) {
   struct worker_timespec ts;
   clock_gettime(WORKER_CLOCK_REALTIME, &ts);
   if (out) {
@@ -114,11 +114,11 @@ WORKER_WEAK long long time(long long *out) {
  * error-reporting host import used for panic/error messages elsewhere in
  * this fork (see ports/servo-js-wasm/lib.rs's diplomat_throw_error_js). */
 __attribute__((import_module("env"), import_name("worker_log_error")))
-extern void worker_log_error(const uint8_t *ptr, size_t len);
+extern void worker_log_error(const uint8_t* ptr, size_t len);
 
-WORKER_WEAK long write(int fd, const void *buf, unsigned long count) {
+WORKER_WEAK long write(int fd, const void* buf, unsigned long count) {
   if (fd == 1 || fd == 2) {
-    worker_log_error((const uint8_t *)buf, (size_t)count);
+    worker_log_error((const uint8_t*)buf, (size_t)count);
     return (long)count;
   }
   return -1;
@@ -132,23 +132,23 @@ WORKER_WEAK long write(int fd, const void *buf, unsigned long count) {
  * llvm-objdump on wasi-sysroot's __stdio_write.o/__stdio_read.o rather
  * than assumed. */
 struct worker_iovec {
-  void *iov_base;
+  void* iov_base;
   unsigned long iov_len;
 };
 
-WORKER_WEAK long writev(int fd, const struct worker_iovec *iov, int iovcnt) {
+WORKER_WEAK long writev(int fd, const struct worker_iovec* iov, int iovcnt) {
   if (fd != 1 && fd != 2) {
     return -1;
   }
   long total = 0;
   for (int i = 0; i < iovcnt; i++) {
-    worker_log_error((const uint8_t *)iov[i].iov_base, (size_t)iov[i].iov_len);
+    worker_log_error((const uint8_t*)iov[i].iov_base, (size_t)iov[i].iov_len);
     total += (long)iov[i].iov_len;
   }
   return total;
 }
 
-WORKER_WEAK long readv(int fd, const struct worker_iovec *iov, int iovcnt) {
+WORKER_WEAK long readv(int fd, const struct worker_iovec* iov, int iovcnt) {
   (void)fd;
   (void)iov;
   (void)iovcnt;
@@ -193,7 +193,7 @@ WORKER_WEAK int ioctl(int fd, unsigned long request, ...) {
  * codebase that use them (optional GC/debug config files, self-hosted
  * code caches) already treat "not found" as a normal, handled outcome
  * rather than a hard error. */
-WORKER_WEAK long read(int fd, void *buf, unsigned long count) {
+WORKER_WEAK long read(int fd, void* buf, unsigned long count) {
   (void)fd;
   (void)buf;
   (void)count;
@@ -213,23 +213,23 @@ WORKER_WEAK int close(int fd) {
  * just the one a given call site happens to need, or the object still
  * gets linked for whichever one is left. `RandomNum.cpp`'s
  * `open("/dev/urandom", ...)` is one such direct caller. */
-WORKER_WEAK int open(const char *path, int flags, ...) {
+WORKER_WEAK int open(const char* path, int flags, ...) {
   (void)path;
   (void)flags;
   return -1;
 }
 
-WORKER_WEAK int remove(const char *path) {
+WORKER_WEAK int remove(const char* path) {
   (void)path;
   return -1;
 }
 
-WORKER_WEAK int rmdir(const char *path) {
+WORKER_WEAK int rmdir(const char* path) {
   (void)path;
   return -1;
 }
 
-WORKER_WEAK int unlink(const char *path) {
+WORKER_WEAK int unlink(const char* path) {
   (void)path;
   return -1;
 }
@@ -238,7 +238,7 @@ WORKER_WEAK int unlink(const char *path) {
  * `open`/`remove`/`rmdir`/`unlink`'s posix.o, with its own real
  * `fd_fdstat_get`-adjacent WASI import; a real file descriptor never
  * exists here for it to stat. */
-WORKER_WEAK int fstat(int fd, void *buf) {
+WORKER_WEAK int fstat(int fd, void* buf) {
   (void)fd;
   (void)buf;
   return -1;
@@ -249,7 +249,7 @@ WORKER_WEAK int fstat(int fd, void *buf) {
  * sysroot's fopen.o), which in turn is what actually reaches path_open
  * and the fd_prestat_get/fd_prestat_dir_name preopened-directory
  * resolution machinery. */
-WORKER_WEAK int __wasilibc_open_nomode(const char *path, int oflag) {
+WORKER_WEAK int __wasilibc_open_nomode(const char* path, int oflag) {
   (void)path;
   (void)oflag;
   return -1;
@@ -259,19 +259,19 @@ WORKER_WEAK int __wasilibc_open_nomode(const char *path, int oflag) {
  * is the normal "unset" outcome for `getenv`, which every real call site
  * (GC zeal tuning, MOZ_LOG, locale overrides) already treats as "use the
  * default", not an error. */
-WORKER_WEAK char *getenv(const char *name) {
+WORKER_WEAK char* getenv(const char* name) {
   (void)name;
   return NULL;
 }
 
-WORKER_WEAK int setenv(const char *name, const char *value, int overwrite) {
+WORKER_WEAK int setenv(const char* name, const char* value, int overwrite) {
   (void)name;
   (void)value;
   (void)overwrite;
   return -1;
 }
 
-WORKER_WEAK int unsetenv(const char *name) {
+WORKER_WEAK int unsetenv(const char* name) {
   (void)name;
   return -1;
 }
