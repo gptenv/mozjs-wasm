@@ -281,209 +281,206 @@ bool RunScriptEnvironmentPreparerClosure(
 
 static int HandlerFamily;
 
-#define DEFER_TO_TRAP_OR_BASE_CLASS(_base)                                    \
-                                                                              \
-  /* Standard internal methods. */                                            \
-  virtual bool enumerate(JSContext* cx, JS::HandleObject proxy,               \
-                         JS::MutableHandleIdVector props) const override {    \
-    return mTraps.enumerate ? mTraps.enumerate(cx, proxy, props)              \
-                            : _base::enumerate(cx, proxy, props);             \
-  }                                                                           \
-                                                                              \
-  virtual bool has(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,    \
-                   bool* bp) const override {                                 \
-    return mTraps.has ? mTraps.has(cx, proxy, id, bp)                         \
-                      : _base::has(cx, proxy, id, bp);                        \
-  }                                                                           \
-                                                                              \
-  virtual bool get(JSContext* cx, JS::HandleObject proxy,                     \
-                   JS::HandleValue receiver, JS::HandleId id,                 \
-                   JS::MutableHandleValue vp) const override {                \
-    return mTraps.get ? mTraps.get(cx, proxy, receiver, id, vp)               \
-                      : _base::get(cx, proxy, receiver, id, vp);              \
-  }                                                                           \
-                                                                              \
-  virtual bool set(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,    \
-                   JS::HandleValue v, JS::HandleValue receiver,               \
-                   JS::ObjectOpResult& result) const override {               \
-    return mTraps.set ? mTraps.set(cx, proxy, id, v, receiver, result)        \
-                      : _base::set(cx, proxy, id, v, receiver, result);       \
-  }                                                                           \
-                                                                              \
-  virtual bool call(JSContext* cx, JS::HandleObject proxy,                    \
-                    const JS::CallArgs& args) const override {                \
-    return mTraps.call ? mTraps.call(cx, proxy, args)                         \
-                       : _base::call(cx, proxy, args);                        \
-  }                                                                           \
-                                                                              \
-  virtual bool construct(JSContext* cx, JS::HandleObject proxy,               \
-                         const JS::CallArgs& args) const override {           \
-    return mTraps.construct ? mTraps.construct(cx, proxy, args)               \
-                            : _base::construct(cx, proxy, args);              \
-  }                                                                           \
-                                                                              \
-  /* Spidermonkey extensions. */                                              \
-  virtual bool hasOwn(JSContext* cx, JS::HandleObject proxy, JS::HandleId id, \
-                      bool* bp) const override {                              \
-    return mTraps.hasOwn ? mTraps.hasOwn(cx, proxy, id, bp)                   \
-                         : _base::hasOwn(cx, proxy, id, bp);                  \
-  }                                                                           \
-                                                                              \
-  virtual bool getOwnEnumerablePropertyKeys(                                  \
-      JSContext* cx, JS::HandleObject proxy, JS::MutableHandleIdVector props) \
-      const override {                                                        \
-    return mTraps.getOwnEnumerablePropertyKeys                                \
-               ? mTraps.getOwnEnumerablePropertyKeys(cx, proxy, props)        \
-               : _base::getOwnEnumerablePropertyKeys(cx, proxy, props);       \
-  }                                                                           \
-                                                                              \
-  virtual bool nativeCall(JSContext* cx, JS::IsAcceptableThis test,           \
-                          JS::NativeImpl impl, const JS::CallArgs& args)      \
-      const override {                                                        \
-    return mTraps.nativeCall ? mTraps.nativeCall(cx, test, impl, args)        \
-                             : _base::nativeCall(cx, test, impl, args);       \
-  }                                                                           \
-                                                                              \
-  virtual const char* className(JSContext* cx, JS::HandleObject proxy)        \
-      const override {                                                        \
-    return mTraps.className ? mTraps.className(cx, proxy)                     \
-                            : _base::className(cx, proxy);                    \
-  }                                                                           \
-                                                                              \
-  virtual JSString* fun_toString(JSContext* cx, JS::HandleObject proxy,       \
-                                 bool isToString) const override {            \
-    return mTraps.fun_toString ? mTraps.fun_toString(cx, proxy, isToString)   \
-                               : _base::fun_toString(cx, proxy, isToString);  \
-  }                                                                           \
-                                                                              \
-  virtual bool boxedValue_unbox(JSContext* cx, JS::HandleObject proxy,        \
-                                JS::MutableHandleValue vp) const override {   \
-    return mTraps.boxedValue_unbox ? mTraps.boxedValue_unbox(cx, proxy, vp)   \
-                                   : _base::boxedValue_unbox(cx, proxy, vp);  \
-  }                                                                           \
-                                                                              \
-  virtual void trace(JSTracer* trc, JSObject* proxy) const override {         \
-    mTraps.trace ? mTraps.trace(trc, proxy) : _base::trace(trc, proxy);       \
-  }                                                                           \
-                                                                              \
-  virtual void finalize(JS::GCContext* context, JSObject* proxy)              \
-      const override {                                                        \
-    mTraps.finalize ? mTraps.finalize(context, proxy)                         \
-                    : _base::finalize(context, proxy);                        \
-  }                                                                           \
-                                                                              \
-  virtual size_t objectMoved(JSObject* proxy, JSObject* old) const override { \
-    return mTraps.objectMoved ? mTraps.objectMoved(proxy, old)                \
-                              : _base::objectMoved(proxy, old);               \
-  }                                                                           \
-                                                                              \
-  virtual bool isCallable(JSObject* obj) const override {                     \
-    return mTraps.isCallable ? mTraps.isCallable(obj) : _base::isCallable(obj); \
-  }                                                                           \
-                                                                              \
-  virtual bool isConstructor(JSObject* obj) const override {                  \
-    return mTraps.isConstructor ? mTraps.isConstructor(obj)                   \
-                                : _base::isConstructor(obj);                  \
-  }                                                                           \
-                                                                              \
-  virtual bool getElements(JSContext* cx, JS::HandleObject proxy,             \
-                           uint32_t begin, uint32_t end,                       \
-                           ElementAdder* adder) const override {              \
-    return mTraps.getElements                                                 \
-               ? mTraps.getElements(cx, proxy, begin, end, adder)             \
-               : _base::getElements(cx, proxy, begin, end, adder);            \
-  }                                                                           \
-                                                                              \
-  virtual JSObject* weakmapKeyDelegate(JSObject* proxy) const override {      \
-    return mTraps.weakmapKeyDelegate ? mTraps.weakmapKeyDelegate(proxy)       \
-                                     : _base::weakmapKeyDelegate(proxy);      \
-  }                                                                           \
-                                                                              \
-  virtual bool isScripted() const override {                                  \
-    return mTraps.isScripted ? mTraps.isScripted() : _base::isScripted();     \
-  }                                                                           \
-                                                                              \
-  /* Standard internal methods. */                                            \
-  virtual bool getOwnPropertyDescriptor(                                      \
-      JSContext* cx, JS::HandleObject proxy, JS::HandleId id,                 \
-      JS::MutableHandle<JS::PropertyDescriptor> desc, bool* isNone)           \
-      const override {                                                        \
-    return mTraps.getOwnPropertyDescriptor                                    \
-               ? mTraps.getOwnPropertyDescriptor(cx, proxy, id, desc, isNone) \
-               : _base::getOwnPropertyDescriptor(cx, proxy, id, desc,         \
-                                                  isNone);                    \
-  }                                                                           \
-                                                                              \
-  virtual bool defineProperty(JSContext* cx, JS::HandleObject proxy,          \
-                              JS::HandleId id,                                \
-                              JS::Handle<JS::PropertyDescriptor> desc,        \
-                              JS::ObjectOpResult& result) const override {    \
-    return mTraps.defineProperty                                              \
-               ? mTraps.defineProperty(cx, proxy, id, desc, result)           \
-               : _base::defineProperty(cx, proxy, id, desc, result);          \
-  }                                                                           \
-                                                                              \
-  virtual bool ownPropertyKeys(JSContext* cx, JS::HandleObject proxy,         \
-                               JS::MutableHandleIdVector props)               \
-      const override {                                                        \
-    return mTraps.ownPropertyKeys                                             \
-               ? mTraps.ownPropertyKeys(cx, proxy, props)                     \
-               : _base::ownPropertyKeys(cx, proxy, props);                    \
-  }                                                                           \
-                                                                              \
-  virtual bool delete_(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,\
-                       JS::ObjectOpResult& result) const override {           \
-    return mTraps.delete_ ? mTraps.delete_(cx, proxy, id, result)             \
-                          : _base::delete_(cx, proxy, id, result);            \
-  }                                                                           \
-                                                                              \
-  virtual bool preventExtensions(JSContext* cx, JS::HandleObject proxy,       \
-                                 JS::ObjectOpResult& result) const override { \
-    return mTraps.preventExtensions                                           \
-               ? mTraps.preventExtensions(cx, proxy, result)                  \
-               : _base::preventExtensions(cx, proxy, result);                 \
-  }                                                                           \
-                                                                              \
-  virtual bool isExtensible(JSContext* cx, JS::HandleObject proxy,            \
-                            bool* succeeded) const override {                 \
-    return mTraps.isExtensible ? mTraps.isExtensible(cx, proxy, succeeded)    \
-                               : _base::isExtensible(cx, proxy, succeeded);   \
-  }                                                                           \
-                                                                              \
-  virtual bool getPrototypeIfOrdinary(JSContext* cx, JS::HandleObject proxy,  \
-                                      bool* isOrdinary,                       \
-                                      JS::MutableHandleObject protop)         \
-      const override {                                                        \
-    return mTraps.getPrototypeIfOrdinary                                      \
-               ? mTraps.getPrototypeIfOrdinary(cx, proxy, isOrdinary, protop) \
-               : _base::getPrototypeIfOrdinary(cx, proxy, isOrdinary,         \
-                                                protop);                      \
-  }                                                                           \
-                                                                              \
-  virtual bool getPrototype(JSContext* cx, JS::HandleObject proxy,            \
-                            JS::MutableHandleObject protop) const override {  \
-    return mTraps.getPrototype ? mTraps.getPrototype(cx, proxy, protop)       \
-                               : _base::getPrototype(cx, proxy, protop);      \
-  }                                                                           \
-                                                                              \
-  virtual bool setPrototype(JSContext* cx, JS::HandleObject proxy,            \
-                            JS::HandleObject proto,                           \
-                            JS::ObjectOpResult& result) const override {      \
-    return mTraps.setPrototype                                                \
-               ? mTraps.setPrototype(cx, proxy, proto, result)                \
-               : _base::setPrototype(cx, proxy, proto, result);               \
-  }                                                                           \
-                                                                              \
-  virtual bool setImmutablePrototype(JSContext* cx, JS::HandleObject proxy,   \
-                                     bool* succeeded) const override {        \
-    return mTraps.setImmutablePrototype                                       \
-               ? mTraps.setImmutablePrototype(cx, proxy, succeeded)           \
-               : _base::setImmutablePrototype(cx, proxy, succeeded);          \
-  }                                                                           \
-                                                                              \
-  virtual bool enter(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,  \
-                     js::BaseProxyHandler::Action action, bool* bp)           \
-      const override {                                                        \
-    return mTraps.enter ? mTraps.enter(cx, proxy, id, action, bp)             \
-                        : _base::enter(cx, proxy, id, action, bp);            \
-  }                                                                           \
+#define DEFER_TO_TRAP_OR_BASE_CLASS(_base)                                     \
+                                                                               \
+  /* Standard internal methods. */                                             \
+  virtual bool enumerate(JSContext* cx, JS::HandleObject proxy,                \
+                         JS::MutableHandleIdVector props) const override {     \
+    return mTraps.enumerate ? mTraps.enumerate(cx, proxy, props)               \
+                            : _base::enumerate(cx, proxy, props);              \
+  }                                                                            \
+                                                                               \
+  virtual bool has(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,     \
+                   bool* bp) const override {                                  \
+    return mTraps.has ? mTraps.has(cx, proxy, id, bp)                          \
+                      : _base::has(cx, proxy, id, bp);                         \
+  }                                                                            \
+                                                                               \
+  virtual bool get(JSContext* cx, JS::HandleObject proxy,                      \
+                   JS::HandleValue receiver, JS::HandleId id,                  \
+                   JS::MutableHandleValue vp) const override {                 \
+    return mTraps.get ? mTraps.get(cx, proxy, receiver, id, vp)                \
+                      : _base::get(cx, proxy, receiver, id, vp);               \
+  }                                                                            \
+                                                                               \
+  virtual bool set(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,     \
+                   JS::HandleValue v, JS::HandleValue receiver,                \
+                   JS::ObjectOpResult& result) const override {                \
+    return mTraps.set ? mTraps.set(cx, proxy, id, v, receiver, result)         \
+                      : _base::set(cx, proxy, id, v, receiver, result);        \
+  }                                                                            \
+                                                                               \
+  virtual bool call(JSContext* cx, JS::HandleObject proxy,                     \
+                    const JS::CallArgs& args) const override {                 \
+    return mTraps.call ? mTraps.call(cx, proxy, args)                          \
+                       : _base::call(cx, proxy, args);                         \
+  }                                                                            \
+                                                                               \
+  virtual bool construct(JSContext* cx, JS::HandleObject proxy,                \
+                         const JS::CallArgs& args) const override {            \
+    return mTraps.construct ? mTraps.construct(cx, proxy, args)                \
+                            : _base::construct(cx, proxy, args);               \
+  }                                                                            \
+                                                                               \
+  /* Spidermonkey extensions. */                                               \
+  virtual bool hasOwn(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,  \
+                      bool* bp) const override {                               \
+    return mTraps.hasOwn ? mTraps.hasOwn(cx, proxy, id, bp)                    \
+                         : _base::hasOwn(cx, proxy, id, bp);                   \
+  }                                                                            \
+                                                                               \
+  virtual bool getOwnEnumerablePropertyKeys(                                   \
+      JSContext* cx, JS::HandleObject proxy, JS::MutableHandleIdVector props)  \
+      const override {                                                         \
+    return mTraps.getOwnEnumerablePropertyKeys                                 \
+               ? mTraps.getOwnEnumerablePropertyKeys(cx, proxy, props)         \
+               : _base::getOwnEnumerablePropertyKeys(cx, proxy, props);        \
+  }                                                                            \
+                                                                               \
+  virtual bool nativeCall(JSContext* cx, JS::IsAcceptableThis test,            \
+                          JS::NativeImpl impl, const JS::CallArgs& args)       \
+      const override {                                                         \
+    return mTraps.nativeCall ? mTraps.nativeCall(cx, test, impl, args)         \
+                             : _base::nativeCall(cx, test, impl, args);        \
+  }                                                                            \
+                                                                               \
+  virtual const char* className(JSContext* cx, JS::HandleObject proxy)         \
+      const override {                                                         \
+    return mTraps.className ? mTraps.className(cx, proxy)                      \
+                            : _base::className(cx, proxy);                     \
+  }                                                                            \
+                                                                               \
+  virtual JSString* fun_toString(JSContext* cx, JS::HandleObject proxy,        \
+                                 bool isToString) const override {             \
+    return mTraps.fun_toString ? mTraps.fun_toString(cx, proxy, isToString)    \
+                               : _base::fun_toString(cx, proxy, isToString);   \
+  }                                                                            \
+                                                                               \
+  virtual bool boxedValue_unbox(JSContext* cx, JS::HandleObject proxy,         \
+                                JS::MutableHandleValue vp) const override {    \
+    return mTraps.boxedValue_unbox ? mTraps.boxedValue_unbox(cx, proxy, vp)    \
+                                   : _base::boxedValue_unbox(cx, proxy, vp);   \
+  }                                                                            \
+                                                                               \
+  virtual void trace(JSTracer* trc, JSObject* proxy) const override {          \
+    mTraps.trace ? mTraps.trace(trc, proxy) : _base::trace(trc, proxy);        \
+  }                                                                            \
+                                                                               \
+  virtual void finalize(JS::GCContext* context, JSObject* proxy)               \
+      const override {                                                         \
+    mTraps.finalize ? mTraps.finalize(context, proxy)                          \
+                    : _base::finalize(context, proxy);                         \
+  }                                                                            \
+                                                                               \
+  virtual size_t objectMoved(JSObject* proxy, JSObject* old) const override {  \
+    return mTraps.objectMoved ? mTraps.objectMoved(proxy, old)                 \
+                              : _base::objectMoved(proxy, old);                \
+  }                                                                            \
+                                                                               \
+  virtual bool isCallable(JSObject* obj) const override {                      \
+    return mTraps.isCallable ? mTraps.isCallable(obj)                          \
+                             : _base::isCallable(obj);                         \
+  }                                                                            \
+                                                                               \
+  virtual bool isConstructor(JSObject* obj) const override {                   \
+    return mTraps.isConstructor ? mTraps.isConstructor(obj)                    \
+                                : _base::isConstructor(obj);                   \
+  }                                                                            \
+                                                                               \
+  virtual bool getElements(JSContext* cx, JS::HandleObject proxy,              \
+                           uint32_t begin, uint32_t end, ElementAdder* adder)  \
+      const override {                                                         \
+    return mTraps.getElements                                                  \
+               ? mTraps.getElements(cx, proxy, begin, end, adder)              \
+               : _base::getElements(cx, proxy, begin, end, adder);             \
+  }                                                                            \
+                                                                               \
+  virtual JSObject* weakmapKeyDelegate(JSObject* proxy) const override {       \
+    return mTraps.weakmapKeyDelegate ? mTraps.weakmapKeyDelegate(proxy)        \
+                                     : _base::weakmapKeyDelegate(proxy);       \
+  }                                                                            \
+                                                                               \
+  virtual bool isScripted() const override {                                   \
+    return mTraps.isScripted ? mTraps.isScripted() : _base::isScripted();      \
+  }                                                                            \
+                                                                               \
+  /* Standard internal methods. */                                             \
+  virtual bool getOwnPropertyDescriptor(                                       \
+      JSContext* cx, JS::HandleObject proxy, JS::HandleId id,                  \
+      JS::MutableHandle<JS::PropertyDescriptor> desc, bool* isNone)            \
+      const override {                                                         \
+    return mTraps.getOwnPropertyDescriptor                                     \
+               ? mTraps.getOwnPropertyDescriptor(cx, proxy, id, desc, isNone)  \
+               : _base::getOwnPropertyDescriptor(cx, proxy, id, desc, isNone); \
+  }                                                                            \
+                                                                               \
+  virtual bool defineProperty(JSContext* cx, JS::HandleObject proxy,           \
+                              JS::HandleId id,                                 \
+                              JS::Handle<JS::PropertyDescriptor> desc,         \
+                              JS::ObjectOpResult& result) const override {     \
+    return mTraps.defineProperty                                               \
+               ? mTraps.defineProperty(cx, proxy, id, desc, result)            \
+               : _base::defineProperty(cx, proxy, id, desc, result);           \
+  }                                                                            \
+                                                                               \
+  virtual bool ownPropertyKeys(JSContext* cx, JS::HandleObject proxy,          \
+                               JS::MutableHandleIdVector props)                \
+      const override {                                                         \
+    return mTraps.ownPropertyKeys ? mTraps.ownPropertyKeys(cx, proxy, props)   \
+                                  : _base::ownPropertyKeys(cx, proxy, props);  \
+  }                                                                            \
+                                                                               \
+  virtual bool delete_(JSContext* cx, JS::HandleObject proxy, JS::HandleId id, \
+                       JS::ObjectOpResult& result) const override {            \
+    return mTraps.delete_ ? mTraps.delete_(cx, proxy, id, result)              \
+                          : _base::delete_(cx, proxy, id, result);             \
+  }                                                                            \
+                                                                               \
+  virtual bool preventExtensions(JSContext* cx, JS::HandleObject proxy,        \
+                                 JS::ObjectOpResult& result) const override {  \
+    return mTraps.preventExtensions                                            \
+               ? mTraps.preventExtensions(cx, proxy, result)                   \
+               : _base::preventExtensions(cx, proxy, result);                  \
+  }                                                                            \
+                                                                               \
+  virtual bool isExtensible(JSContext* cx, JS::HandleObject proxy,             \
+                            bool* succeeded) const override {                  \
+    return mTraps.isExtensible ? mTraps.isExtensible(cx, proxy, succeeded)     \
+                               : _base::isExtensible(cx, proxy, succeeded);    \
+  }                                                                            \
+                                                                               \
+  virtual bool getPrototypeIfOrdinary(                                         \
+      JSContext* cx, JS::HandleObject proxy, bool* isOrdinary,                 \
+      JS::MutableHandleObject protop) const override {                         \
+    return mTraps.getPrototypeIfOrdinary                                       \
+               ? mTraps.getPrototypeIfOrdinary(cx, proxy, isOrdinary, protop)  \
+               : _base::getPrototypeIfOrdinary(cx, proxy, isOrdinary, protop); \
+  }                                                                            \
+                                                                               \
+  virtual bool getPrototype(JSContext* cx, JS::HandleObject proxy,             \
+                            JS::MutableHandleObject protop) const override {   \
+    return mTraps.getPrototype ? mTraps.getPrototype(cx, proxy, protop)        \
+                               : _base::getPrototype(cx, proxy, protop);       \
+  }                                                                            \
+                                                                               \
+  virtual bool setPrototype(JSContext* cx, JS::HandleObject proxy,             \
+                            JS::HandleObject proto,                            \
+                            JS::ObjectOpResult& result) const override {       \
+    return mTraps.setPrototype                                                 \
+               ? mTraps.setPrototype(cx, proxy, proto, result)                 \
+               : _base::setPrototype(cx, proxy, proto, result);                \
+  }                                                                            \
+                                                                               \
+  virtual bool setImmutablePrototype(JSContext* cx, JS::HandleObject proxy,    \
+                                     bool* succeeded) const override {         \
+    return mTraps.setImmutablePrototype                                        \
+               ? mTraps.setImmutablePrototype(cx, proxy, succeeded)            \
+               : _base::setImmutablePrototype(cx, proxy, succeeded);           \
+  }                                                                            \
+                                                                               \
+  virtual bool enter(JSContext* cx, JS::HandleObject proxy, JS::HandleId id,   \
+                     js::BaseProxyHandler::Action action, bool* bp)            \
+      const override {                                                         \
+    return mTraps.enter ? mTraps.enter(cx, proxy, id, action, bp)              \
+                        : _base::enter(cx, proxy, id, action, bp);             \
+  }\
