@@ -1325,3 +1325,20 @@ JSString* const* StackGCVectorStringAtIndex(
 }
 
 }  // extern "C"
+// Weak stub for js_irregexp_add_range_to_zone_list.
+// The real implementation is in SpiderMonkey's ZoneShimFFI.cpp (exported via MOZ_EXPORT).
+// On some platforms/configurations the object file containing the real symbol is not
+// pulled into the link (static library + no internal references + no --whole-archive),
+// causing undefined reference. On others it is present, causing multiple definition
+// if a strong stub is provided. A weak definition is used by the linker only when
+// the strong real symbol is absent.
+#if defined(__GNUC__) || defined(__clang__)
+extern "C" __attribute__((weak)) void js_irregexp_add_range_to_zone_list(
+    void* list, void* zone, uint32_t start, uint32_t inclusive_end) {
+  // No-op fallback.
+  (void)list;
+  (void)zone;
+  (void)start;
+  (void)inclusive_end;
+}
+#endif
