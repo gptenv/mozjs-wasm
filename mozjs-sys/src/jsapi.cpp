@@ -196,8 +196,8 @@ extern "C" bool Servo_JS_ForOfIteratorInit(
 }
 
 extern "C" bool Servo_JS_ForOfIteratorNext(JS::ForOfIterator* iterator,
-                                             JS::MutableHandleValue val,
-                                             bool* done) {
+                                           JS::MutableHandleValue val,
+                                           bool* done) {
   return JS_ForOfIteratorNext(iterator, val, done);
 }
 
