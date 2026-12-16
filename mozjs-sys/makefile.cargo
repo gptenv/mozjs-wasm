@@ -147,6 +147,17 @@ ifneq ($(HOST),$(TARGET))
     endif
 
 	ifeq (android,$(findstring android,$(TARGET)))
+
+	ifeq (ohos,$(findstring ohos,$(TARGET)))
+		# Force lld for OpenHarmony, matching Android practice.
+		# Prebuilt or SDK clang may fail automatic linker detection during configure.
+		CONFIGURE_FLAGS += --enable-linker=lld
+		# Ensure ld.lld from the same toolchain is used
+		ifneq (,$(CC))
+			LD = $(dir $(CC))ld.lld
+			export LD
+		endif
+	endif
 		# Force use of lld on android. Mozilla build system tries to use
 		# gold or bfd linker on Android to support their 'elfhack'functionality in
 		# non-developer builds, but NDK r25c ships with only lld.
