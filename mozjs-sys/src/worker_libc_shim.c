@@ -85,12 +85,14 @@ extern uint64_t servo_worker_monotonic_now_ns(void);
  * naming convention used elsewhere in this fork (servo_worker_* is reserved
  * for the internal Rust-wrapper-callable-from-C++ layer; this call site has
  * no such wrapper, so it imports directly). */
-__attribute__((import_module("env"), import_name("worker_unix_time_now_ns")))
-extern uint64_t worker_unix_time_now_ns(void);
+__attribute__((import_module("env"),
+               import_name("worker_unix_time_now_ns"))) extern uint64_t
+worker_unix_time_now_ns(void);
 
 WORKER_WEAK int clock_gettime(int clk_id, struct worker_timespec* tp) {
-  uint64_t ns = (clk_id == WORKER_CLOCK_MONOTONIC) ? servo_worker_monotonic_now_ns()
-                                                    : worker_unix_time_now_ns();
+  uint64_t ns = (clk_id == WORKER_CLOCK_MONOTONIC)
+                    ? servo_worker_monotonic_now_ns()
+                    : worker_unix_time_now_ns();
   tp->tv_sec = (long long)(ns / 1000000000ULL);
   tp->tv_nsec = (long)(ns % 1000000000ULL);
   return 0;
@@ -113,8 +115,9 @@ WORKER_WEAK long long time(long long* out) {
  * like snprintf/vsnprintf/sprintf, never call this). Routed to the same
  * error-reporting host import used for panic/error messages elsewhere in
  * this fork (see ports/servo-js-wasm/lib.rs's diplomat_throw_error_js). */
-__attribute__((import_module("env"), import_name("worker_log_error")))
-extern void worker_log_error(const uint8_t* ptr, size_t len);
+__attribute__((import_module("env"),
+               import_name("worker_log_error"))) extern void
+worker_log_error(const uint8_t* ptr, size_t len);
 
 WORKER_WEAK long write(int fd, const void* buf, unsigned long count) {
   if (fd == 1 || fd == 2) {
