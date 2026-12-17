@@ -621,7 +621,7 @@ fn link_static_lib_binaries(build_dir: &Path) {
         "cargo:rustc-link-search=native={}",
         join_path(build_dir, "js/src/build").display()
     );
-    println!("cargo:rustc-link-lib=static=js_static"); // Must come before c++
+    println!("cargo:rustc-link-lib=static:+whole-archive=js_static"); // Must come before c++
 
     if target.contains("windows") {
         println!("cargo:rustc-link-lib=winmm");

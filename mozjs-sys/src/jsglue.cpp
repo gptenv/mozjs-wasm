@@ -607,722 +607,722 @@ bool ShouldMeasureObject(JSObject* obj, nsISupports** iface) {
 
 extern "C" {
 
-JSPrincipals* CreateRustJSPrincipals(const JSPrincipalsCallbacks& callbacks,
-                                     void* privateData) {
-  return new RustJSPrincipals(callbacks, privateData);
-}
-
-void DestroyRustJSPrincipals(JSPrincipals* principals) {
-  delete static_cast<RustJSPrincipals*>(principals);
-}
-
-void* GetRustJSPrincipalsPrivate(JSPrincipals* principals) {
-  return principals
-             ? static_cast<RustJSPrincipals*>(principals)->getPrivateData()
-             : nullptr;
-}
-
-bool InvokeGetOwnPropertyDescriptor(
-    const void* handler, JSContext* cx, JS::HandleObject proxy, JS::HandleId id,
-    JS::MutableHandle<JS::PropertyDescriptor> desc, bool* isNone) {
-  JS::Rooted<mozilla::Maybe<JS::PropertyDescriptor>> mpd(cx);
-  bool result = static_cast<const ForwardingProxyHandler*>(handler)
-                    ->getOwnPropertyDescriptor(cx, proxy, id, &mpd);
-  *isNone = mpd.isNothing();
-  if (!*isNone) {
-    desc.set(*mpd);
-  }
-  return result;
-}
-
-bool InvokeHasOwn(const void* handler, JSContext* cx, JS::HandleObject proxy,
-                  JS::HandleId id, bool* bp) {
-  return static_cast<const js::BaseProxyHandler*>(handler)->hasOwn(cx, proxy,
-                                                                   id, bp);
-}
-
-const JSJitInfo* RUST_FUNCTION_VALUE_TO_JITINFO(JS::Value v) {
-  return FUNCTION_VALUE_TO_JITINFO(v);
-}
-
-bool CallJitGetterOp(const JSJitInfo* info, JSContext* cx,
-                     JS::HandleObject thisObj, void* specializedThis,
-                     unsigned argc, JS::Value* vp) {
-  JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
-  return info->getter(cx, thisObj, specializedThis, JSJitGetterCallArgs(args));
-}
-
-// https://searchfox.org/firefox-main/rev/45e3c8634099e0f57fa0e7660dba85580a5dd8e7/dom/bindings/BindingUtils.cpp#3242
-bool CallJitSetterOp(const JSJitInfo* info, JSContext* cx,
-                     JS::HandleObject thisObj, void* specializedThis,
-                     unsigned argc, JS::Value* vp) {
-  JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
-  // https://webidl.spec.whatwg.org/#dfn-attribute-setter
-  //
-  // Step 4.1.  Let |V| be <emu-val>undefined</emu-val>.
-  // Step 4.2.  If any arguments were passed, then set |V| to the value of the
-  //            first argument passed.
-  if (args.length() == 0) {
-    JS::Rooted<JS::Value> undef(cx);
-    return info->setter(cx, thisObj, specializedThis,
-                        JSJitSetterCallArgs(&undef));
-  } else {
-    return info->setter(cx, thisObj, specializedThis,
-                        JSJitSetterCallArgs(args));
-  }
-}
-
-bool CallJitMethodOp(const JSJitInfo* info, JSContext* cx,
-                     JS::HandleObject thisObj, void* specializedThis,
-                     uint32_t argc, JS::Value* vp) {
-  JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
-  return info->method(cx, thisObj, specializedThis, JSJitMethodCallArgs(args));
-}
-
-const void* CreateProxyHandler(const ProxyTraps* aTraps, const void* aExtra) {
-  return new ForwardingProxyHandler(*aTraps, aExtra);
-}
-
-const void* CreateWrapperProxyHandler(const ProxyTraps* aTraps) {
-  return new WrapperProxyHandler(*aTraps);
-}
-
-void DeleteWrapperProxyHandler(const void* handler) {
-  delete static_cast<const WrapperProxyHandler*>(handler);
-}
-
-const void* GetCrossCompartmentWrapper() {
-  return &js::CrossCompartmentWrapper::singleton;
-}
-
-const void* GetSecurityWrapper() {
-  return &js::CrossCompartmentSecurityWrapper::singleton;
-}
-
-void DeleteCompileOptions(JS::ReadOnlyCompileOptions* aOpts) {
-  delete static_cast<JS::OwningCompileOptions*>(aOpts);
-}
-
-JS::ReadOnlyCompileOptions* NewCompileOptions(JSContext* aCx, const char* aFile,
-                                              unsigned aLine) {
-  JS::CompileOptions opts(aCx);
-  opts.setFileAndLine(aFile, aLine);
-
-  JS::OwningCompileOptions* owned = new JS::OwningCompileOptions(aCx);
-  if (!owned) {
-    return nullptr;
+  JSPrincipals* CreateRustJSPrincipals(const JSPrincipalsCallbacks& callbacks,
+                                       void* privateData) {
+    return new RustJSPrincipals(callbacks, privateData);
   }
 
-  if (!owned->copy(aCx, opts)) {
-    DeleteCompileOptions(owned);
-    return nullptr;
+  void DestroyRustJSPrincipals(JSPrincipals* principals) {
+    delete static_cast<RustJSPrincipals*>(principals);
   }
 
-  return owned;
-}
-
-JSObject* NewProxyObject(JSContext* aCx, const void* aHandler,
-                         JS::HandleValue aPriv, JSObject* proto,
-                         const JSClass* aClass, bool aLazyProto) {
-  js::ProxyOptions options;
-  if (aClass) {
-    options.setClass(aClass);
-  }
-  options.setLazyProto(aLazyProto);
-  return js::NewProxyObject(aCx, (js::BaseProxyHandler*)aHandler, aPriv, proto,
-                            options);
-}
-
-JSObject* WrapperNew(JSContext* aCx, JS::HandleObject aObj,
-                     const void* aHandler, const JSClass* aClass) {
-  js::WrapperOptions options;
-  if (aClass) {
-    options.setClass(aClass);
+  void* GetRustJSPrincipalsPrivate(JSPrincipals* principals) {
+    return principals
+               ? static_cast<RustJSPrincipals*>(principals)->getPrivateData()
+               : nullptr;
   }
 
-  return js::Wrapper::New(aCx, aObj, (const js::Wrapper*)aHandler, options);
-}
-
-const JSClass WindowProxyClass = PROXY_CLASS_DEF(
-    "Proxy", JSCLASS_HAS_RESERVED_SLOTS(
-                 js::SwappableProxyReservedSlots)); /* additional class flags */
-
-const JSClass* GetWindowProxyClass() { return &WindowProxyClass; }
-
-JSObject* NewWindowProxy(JSContext* aCx, JS::HandleObject aObj,
-                         const void* aHandler) {
-  return WrapperNew(aCx, aObj, aHandler, &WindowProxyClass);
-}
-
-void GetProxyReservedSlot(JSObject* obj, uint32_t slot, JS::Value* dest) {
-  *dest = js::GetProxyReservedSlot(obj, slot);
-}
-
-void GetProxyPrivate(JSObject* obj, JS::Value* dest) {
-  *dest = js::GetProxyPrivate(obj);
-}
-
-void SetProxyReservedSlot(JSObject* obj, uint32_t slot, const JS::Value* val) {
-  js::SetProxyReservedSlot(obj, slot, *val);
-}
-
-void SetProxyPrivate(JSObject* obj, const JS::Value* expando) {
-  js::SetProxyPrivate(obj, *expando);
-}
-
-bool RUST_JSID_IS_INT(JS::HandleId id) { return id.isInt(); }
-
-void int_to_jsid(int32_t i, JS::MutableHandleId id) { id.set(jsid::Int(i)); }
-
-int32_t RUST_JSID_TO_INT(JS::HandleId id) { return id.toInt(); }
-
-bool RUST_JSID_IS_STRING(JS::HandleId id) { return id.isString(); }
-
-JSString* RUST_JSID_TO_STRING(JS::HandleId id) { return id.toString(); }
-
-void RUST_SYMBOL_TO_JSID(JS::Symbol* sym, JS::MutableHandleId id) {
-  id.set(jsid::Symbol(sym));
-}
-
-bool RUST_JSID_IS_VOID(JS::HandleId id) { return id.isVoid(); }
-
-bool SetBuildId(JS::BuildIdCharVector* buildId, const char* chars, size_t len) {
-  buildId->clear();
-  return buildId->append(chars, len);
-}
-
-void RUST_SET_JITINFO(JSFunction* func, const JSJitInfo* info) {
-  SET_JITINFO(func, info);
-}
-
-void RUST_INTERNED_STRING_TO_JSID(JSContext* cx, JSString* str,
-                                  JS::MutableHandleId id) {
-  id.set(JS::PropertyKey::fromPinnedString(str));
-}
-
-const JSErrorFormatString* RUST_js_GetErrorMessage(void* userRef,
-                                                   uint32_t errorNumber) {
-  return js::GetErrorMessage(userRef, errorNumber);
-}
-
-bool IsProxyHandlerFamily(JSObject* obj) {
-  auto family = js::GetProxyHandler(obj)->family();
-  return family == &HandlerFamily;
-}
-
-const void* GetProxyHandlerFamily() { return &HandlerFamily; }
-
-const void* GetProxyHandlerExtra(JSObject* obj) {
-  const js::BaseProxyHandler* handler = js::GetProxyHandler(obj);
-  assert(handler->family() == &HandlerFamily);
-  return static_cast<const ForwardingProxyHandler*>(handler)->getExtra();
-}
-
-const void* GetProxyHandler(JSObject* obj) {
-  const js::BaseProxyHandler* handler = js::GetProxyHandler(obj);
-  assert(handler->family() == &HandlerFamily);
-  return handler;
-}
-
-void ReportErrorASCII(JSContext* aCx, const char* aError) {
-#ifdef DEBUG
-  for (const char* p = aError; *p; ++p) {
-    assert(*p != '%');
+  bool InvokeGetOwnPropertyDescriptor(
+      const void* handler, JSContext* cx, JS::HandleObject proxy, JS::HandleId id,
+      JS::MutableHandle<JS::PropertyDescriptor> desc, bool* isNone) {
+    JS::Rooted<mozilla::Maybe<JS::PropertyDescriptor>> mpd(cx);
+    bool result = static_cast<const ForwardingProxyHandler*>(handler)
+                      ->getOwnPropertyDescriptor(cx, proxy, id, &mpd);
+    *isNone = mpd.isNothing();
+    if (!*isNone) {
+      desc.set(*mpd);
+    }
+    return result;
   }
-#endif
-  JS_ReportErrorASCII(aCx, "%s", aError);
-}
 
-void ReportErrorUTF8(JSContext* aCx, const char* aError) {
-#ifdef DEBUG
-  for (const char* p = aError; *p; ++p) {
-    assert(*p != '%');
+  bool InvokeHasOwn(const void* handler, JSContext* cx, JS::HandleObject proxy,
+                    JS::HandleId id, bool* bp) {
+    return static_cast<const js::BaseProxyHandler*>(handler)->hasOwn(cx, proxy,
+                                                                     id, bp);
   }
-#endif
-  JS_ReportErrorUTF8(aCx, "%s", aError);
-}
 
-bool IsWrapper(JSObject* obj) { return js::IsWrapper(obj); }
+  const JSJitInfo* RUST_FUNCTION_VALUE_TO_JITINFO(JS::Value v) {
+    return FUNCTION_VALUE_TO_JITINFO(v);
+  }
 
-JSObject* UnwrapObjectStatic(JSObject* obj) {
-  return js::CheckedUnwrapStatic(obj);
-}
+  bool CallJitGetterOp(const JSJitInfo* info, JSContext* cx,
+                       JS::HandleObject thisObj, void* specializedThis,
+                       unsigned argc, JS::Value* vp) {
+    JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
+    return info->getter(cx, thisObj, specializedThis, JSJitGetterCallArgs(args));
+  }
 
-JSObject* UnwrapObjectDynamic(JSObject* obj, JSContext* cx,
-                              bool stopAtWindowProxy) {
-  return js::CheckedUnwrapDynamic(obj, cx, stopAtWindowProxy);
-}
+  // https://searchfox.org/firefox-main/rev/45e3c8634099e0f57fa0e7660dba85580a5dd8e7/dom/bindings/BindingUtils.cpp#3242
+  bool CallJitSetterOp(const JSJitInfo* info, JSContext* cx,
+                       JS::HandleObject thisObj, void* specializedThis,
+                       unsigned argc, JS::Value* vp) {
+    JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
+    // https://webidl.spec.whatwg.org/#dfn-attribute-setter
+    //
+    // Step 4.1.  Let |V| be <emu-val>undefined</emu-val>.
+    // Step 4.2.  If any arguments were passed, then set |V| to the value of the
+    //            first argument passed.
+    if (args.length() == 0) {
+      JS::Rooted<JS::Value> undef(cx);
+      return info->setter(cx, thisObj, specializedThis,
+                          JSJitSetterCallArgs(&undef));
+    } else {
+      return info->setter(cx, thisObj, specializedThis,
+                          JSJitSetterCallArgs(args));
+    }
+  }
 
-JSObject* UncheckedUnwrapObject(JSObject* obj, bool stopAtWindowProxy) {
-  return js::UncheckedUnwrap(obj, stopAtWindowProxy);
-}
+  bool CallJitMethodOp(const JSJitInfo* info, JSContext* cx,
+                       JS::HandleObject thisObj, void* specializedThis,
+                       uint32_t argc, JS::Value* vp) {
+    JS::CallArgs args = JS::CallArgsFromVp(argc, vp);
+    return info->method(cx, thisObj, specializedThis, JSJitMethodCallArgs(args));
+  }
 
-JS::PersistentRootedIdVector* CreateRootedIdVector(JSContext* cx) {
-  return new JS::PersistentRootedIdVector(cx);
-}
+  const void* CreateProxyHandler(const ProxyTraps* aTraps, const void* aExtra) {
+    return new ForwardingProxyHandler(*aTraps, aExtra);
+  }
 
-void* GetIdVectorAddress(JS::PersistentRootedIdVector* v) {
-  return v->address();
-}
+  const void* CreateWrapperProxyHandler(const ProxyTraps* aTraps) {
+    return new WrapperProxyHandler(*aTraps);
+  }
 
-const jsid* SliceRootedIdVector(const JS::PersistentRootedIdVector* v,
-                                size_t* length) {
-  *length = v->length();
-  return v->begin();
-}
+  void DeleteWrapperProxyHandler(const void* handler) {
+    delete static_cast<const WrapperProxyHandler*>(handler);
+  }
 
-bool AppendToIdVector(JS::MutableHandleIdVector v, JS::HandleId id) {
-  return v.append(id.get());
-}
+  const void* GetCrossCompartmentWrapper() {
+    return &js::CrossCompartmentWrapper::singleton;
+  }
 
-void DestroyRootedIdVector(JS::PersistentRootedIdVector* v) { delete v; }
+  const void* GetSecurityWrapper() {
+    return &js::CrossCompartmentSecurityWrapper::singleton;
+  }
 
-JS::PersistentRootedObjectVector* CreateRootedObjectVector(JSContext* aCx) {
-  JS::PersistentRootedObjectVector* vec =
-      new JS::PersistentRootedObjectVector(aCx);
-  return vec;
-}
+  void DeleteCompileOptions(JS::ReadOnlyCompileOptions* aOpts) {
+    delete static_cast<JS::OwningCompileOptions*>(aOpts);
+  }
 
-void* GetObjectVectorAddress(JS::PersistentRootedObjectVector* v) {
-  return v->address();
-}
+  JS::ReadOnlyCompileOptions* NewCompileOptions(JSContext* aCx, const char* aFile,
+                                                unsigned aLine) {
+    JS::CompileOptions opts(aCx);
+    opts.setFileAndLine(aFile, aLine);
 
-bool AppendToRootedObjectVector(JS::PersistentRootedObjectVector* v,
-                                JSObject* obj) {
-  return v->append(obj);
-}
+    JS::OwningCompileOptions* owned = new JS::OwningCompileOptions(aCx);
+    if (!owned) {
+      return nullptr;
+    }
 
-void DeleteRootedObjectVector(JS::PersistentRootedObjectVector* v) { delete v; }
+    if (!owned->copy(aCx, opts)) {
+      DeleteCompileOptions(owned);
+      return nullptr;
+    }
 
-#if defined(__linux__) || defined(__wasi__)
-#  include <malloc.h>
-#elif defined(__FreeBSD__)
-#  include <malloc_np.h>
-#elif defined(__APPLE__)
-#  include <malloc/malloc.h>
-#elif defined(__MINGW32__) || defined(__MINGW64__)
-// nothing needed here
-#elif defined(_MSC_VER)
-// nothing needed here
-#elif defined(SERVO_WORKER_WASM)
-// Cloudflare Workers do not expose allocator introspection.
-#else
-#  error "unsupported platform"
-#endif
+    return owned;
+  }
 
-// SpiderMonkey-in-Rust currently uses system malloc, not jemalloc.
-static size_t MallocSizeOf(const void* aPtr) {
-  // Passing a null pointer to `_msize` ends the process through the invalid
-  // parameter handler.
-  if (!aPtr) {
+  JSObject* NewProxyObject(JSContext* aCx, const void* aHandler,
+                           JS::HandleValue aPriv, JSObject* proto,
+                           const JSClass* aClass, bool aLazyProto) {
+    js::ProxyOptions options;
+    if (aClass) {
+      options.setClass(aClass);
+    }
+    options.setLazyProto(aLazyProto);
+    return js::NewProxyObject(aCx, (js::BaseProxyHandler*)aHandler, aPriv, proto,
+                              options);
+  }
+
+  JSObject* WrapperNew(JSContext* aCx, JS::HandleObject aObj,
+                       const void* aHandler, const JSClass* aClass) {
+    js::WrapperOptions options;
+    if (aClass) {
+      options.setClass(aClass);
+    }
+
+    return js::Wrapper::New(aCx, aObj, (const js::Wrapper*)aHandler, options);
+  }
+
+  const JSClass WindowProxyClass = PROXY_CLASS_DEF(
+      "Proxy", JSCLASS_HAS_RESERVED_SLOTS(
+                   js::SwappableProxyReservedSlots)); /* additional class flags */
+
+  const JSClass* GetWindowProxyClass() { return &WindowProxyClass; }
+
+  JSObject* NewWindowProxy(JSContext* aCx, JS::HandleObject aObj,
+                           const void* aHandler) {
+    return WrapperNew(aCx, aObj, aHandler, &WindowProxyClass);
+  }
+
+  void GetProxyReservedSlot(JSObject* obj, uint32_t slot, JS::Value* dest) {
+    *dest = js::GetProxyReservedSlot(obj, slot);
+  }
+
+  void GetProxyPrivate(JSObject* obj, JS::Value* dest) {
+    *dest = js::GetProxyPrivate(obj);
+  }
+
+  void SetProxyReservedSlot(JSObject* obj, uint32_t slot, const JS::Value* val) {
+    js::SetProxyReservedSlot(obj, slot, *val);
+  }
+
+  void SetProxyPrivate(JSObject* obj, const JS::Value* expando) {
+    js::SetProxyPrivate(obj, *expando);
+  }
+
+  bool RUST_JSID_IS_INT(JS::HandleId id) { return id.isInt(); }
+
+  void int_to_jsid(int32_t i, JS::MutableHandleId id) { id.set(jsid::Int(i)); }
+
+  int32_t RUST_JSID_TO_INT(JS::HandleId id) { return id.toInt(); }
+
+  bool RUST_JSID_IS_STRING(JS::HandleId id) { return id.isString(); }
+
+  JSString* RUST_JSID_TO_STRING(JS::HandleId id) { return id.toString(); }
+
+  void RUST_SYMBOL_TO_JSID(JS::Symbol* sym, JS::MutableHandleId id) {
+    id.set(jsid::Symbol(sym));
+  }
+
+  bool RUST_JSID_IS_VOID(JS::HandleId id) { return id.isVoid(); }
+
+  bool SetBuildId(JS::BuildIdCharVector* buildId, const char* chars, size_t len) {
+    buildId->clear();
+    return buildId->append(chars, len);
+  }
+
+  void RUST_SET_JITINFO(JSFunction* func, const JSJitInfo* info) {
+    SET_JITINFO(func, info);
+  }
+
+  void RUST_INTERNED_STRING_TO_JSID(JSContext* cx, JSString* str,
+                                    JS::MutableHandleId id) {
+    id.set(JS::PropertyKey::fromPinnedString(str));
+  }
+
+  const JSErrorFormatString* RUST_js_GetErrorMessage(void* userRef,
+                                                     uint32_t errorNumber) {
+    return js::GetErrorMessage(userRef, errorNumber);
+  }
+
+  bool IsProxyHandlerFamily(JSObject* obj) {
+    auto family = js::GetProxyHandler(obj)->family();
+    return family == &HandlerFamily;
+  }
+
+  const void* GetProxyHandlerFamily() { return &HandlerFamily; }
+
+  const void* GetProxyHandlerExtra(JSObject* obj) {
+    const js::BaseProxyHandler* handler = js::GetProxyHandler(obj);
+    assert(handler->family() == &HandlerFamily);
+    return static_cast<const ForwardingProxyHandler*>(handler)->getExtra();
+  }
+
+  const void* GetProxyHandler(JSObject* obj) {
+    const js::BaseProxyHandler* handler = js::GetProxyHandler(obj);
+    assert(handler->family() == &HandlerFamily);
+    return handler;
+  }
+
+  void ReportErrorASCII(JSContext* aCx, const char* aError) {
+  #ifdef DEBUG
+    for (const char* p = aError; *p; ++p) {
+      assert(*p != '%');
+    }
+  #endif
+    JS_ReportErrorASCII(aCx, "%s", aError);
+  }
+
+  void ReportErrorUTF8(JSContext* aCx, const char* aError) {
+  #ifdef DEBUG
+    for (const char* p = aError; *p; ++p) {
+      assert(*p != '%');
+    }
+  #endif
+    JS_ReportErrorUTF8(aCx, "%s", aError);
+  }
+
+  bool IsWrapper(JSObject* obj) { return js::IsWrapper(obj); }
+
+  JSObject* UnwrapObjectStatic(JSObject* obj) {
+    return js::CheckedUnwrapStatic(obj);
+  }
+
+  JSObject* UnwrapObjectDynamic(JSObject* obj, JSContext* cx,
+                                bool stopAtWindowProxy) {
+    return js::CheckedUnwrapDynamic(obj, cx, stopAtWindowProxy);
+  }
+
+  JSObject* UncheckedUnwrapObject(JSObject* obj, bool stopAtWindowProxy) {
+    return js::UncheckedUnwrap(obj, stopAtWindowProxy);
+  }
+
+  JS::PersistentRootedIdVector* CreateRootedIdVector(JSContext* cx) {
+    return new JS::PersistentRootedIdVector(cx);
+  }
+
+  void* GetIdVectorAddress(JS::PersistentRootedIdVector* v) {
+    return v->address();
+  }
+
+  const jsid* SliceRootedIdVector(const JS::PersistentRootedIdVector* v,
+                                  size_t* length) {
+    *length = v->length();
+    return v->begin();
+  }
+
+  bool AppendToIdVector(JS::MutableHandleIdVector v, JS::HandleId id) {
+    return v.append(id.get());
+  }
+
+  void DestroyRootedIdVector(JS::PersistentRootedIdVector* v) { delete v; }
+
+  JS::PersistentRootedObjectVector* CreateRootedObjectVector(JSContext* aCx) {
+    JS::PersistentRootedObjectVector* vec =
+        new JS::PersistentRootedObjectVector(aCx);
+    return vec;
+  }
+
+  void* GetObjectVectorAddress(JS::PersistentRootedObjectVector* v) {
+    return v->address();
+  }
+
+  bool AppendToRootedObjectVector(JS::PersistentRootedObjectVector* v,
+                                  JSObject* obj) {
+    return v->append(obj);
+  }
+
+  void DeleteRootedObjectVector(JS::PersistentRootedObjectVector* v) { delete v; }
+
+  #if defined(__linux__) || defined(__wasi__)
+  #  include <malloc.h>
+  #elif defined(__FreeBSD__)
+  #  include <malloc_np.h>
+  #elif defined(__APPLE__)
+  #  include <malloc/malloc.h>
+  #elif defined(__MINGW32__) || defined(__MINGW64__)
+  // nothing needed here
+  #elif defined(_MSC_VER)
+  // nothing needed here
+  #elif defined(SERVO_WORKER_WASM)
+  // Cloudflare Workers do not expose allocator introspection.
+  #else
+  #  error "unsupported platform"
+  #endif
+
+  // SpiderMonkey-in-Rust currently uses system malloc, not jemalloc.
+  static size_t MallocSizeOf(const void* aPtr) {
+    // Passing a null pointer to `_msize` ends the process through the invalid
+    // parameter handler.
+    if (!aPtr) {
+      return 0;
+    }
+
+  #if defined(__linux__) || defined(__wasi__) || defined(__FreeBSD__)
+    return malloc_usable_size((void*)aPtr);
+  #elif defined(__APPLE__)
+    return malloc_size((void*)aPtr);
+  #elif defined(__MINGW32__) || defined(__MINGW64__)
+    return _msize((void*)aPtr);
+  #elif defined(_MSC_VER)
+    return _msize((void*)aPtr);
+  #elif defined(SERVO_WORKER_WASM)
+    // The Worker allocator has no usable-size query.  Memory reporting is
+    // optional, so report zero rather than introducing a host-specific ABI.
     return 0;
+  #else
+  #  error "unsupported platform"
+  #endif
   }
 
-#if defined(__linux__) || defined(__wasi__) || defined(__FreeBSD__)
-  return malloc_usable_size((void*)aPtr);
-#elif defined(__APPLE__)
-  return malloc_size((void*)aPtr);
-#elif defined(__MINGW32__) || defined(__MINGW64__)
-  return _msize((void*)aPtr);
-#elif defined(_MSC_VER)
-  return _msize((void*)aPtr);
-#elif defined(SERVO_WORKER_WASM)
-  // The Worker allocator has no usable-size query.  Memory reporting is
-  // optional, so report zero rather than introducing a host-specific ABI.
-  return 0;
-#else
-#  error "unsupported platform"
-#endif
-}
+  bool CollectServoSizes(JSContext* cx, JS::ServoSizes* sizes, GetSize gs) {
+    mozilla::PodZero(sizes);
 
-bool CollectServoSizes(JSContext* cx, JS::ServoSizes* sizes, GetSize gs) {
-  mozilla::PodZero(sizes);
+    ServoDOMVisitor sdv(gs, ShouldMeasureObject);
 
-  ServoDOMVisitor sdv(gs, ShouldMeasureObject);
+    return JS::AddServoSizeOf(cx, MallocSizeOf, &sdv, sizes);
+  }
 
-  return JS::AddServoSizeOf(cx, MallocSizeOf, &sdv, sizes);
-}
+  void InitializeMemoryReporter(WantToMeasure wtm) { gWantToMeasure = wtm; }
 
-void InitializeMemoryReporter(WantToMeasure wtm) { gWantToMeasure = wtm; }
+  // Expose templated functions for tracing
 
-// Expose templated functions for tracing
+  extern "C" void CallValueTracer(JSTracer* trc, JS::Heap<JS::Value>* valuep,
+                                  const char* name) {
+    JS::TraceEdge(trc, valuep, name);
+  }
 
-extern "C" void CallValueTracer(JSTracer* trc, JS::Heap<JS::Value>* valuep,
-                                const char* name) {
-  JS::TraceEdge(trc, valuep, name);
-}
+  extern "C" void CallIdTracer(JSTracer* trc, JS::Heap<jsid>* idp,
+                               const char* name) {
+    JS::TraceEdge(trc, idp, name);
+  }
 
-extern "C" void CallIdTracer(JSTracer* trc, JS::Heap<jsid>* idp,
-                             const char* name) {
-  JS::TraceEdge(trc, idp, name);
-}
-
-extern "C" void CallObjectTracer(JSTracer* trc, JS::Heap<JSObject*>* objp,
-                                 const char* name) {
-  JS::TraceEdge(trc, objp, name);
-}
-
-extern "C" void CallStringTracer(JSTracer* trc, JS::Heap<JSString*>* strp,
-                                 const char* name) {
-  JS::TraceEdge(trc, strp, name);
-}
-
-extern "C" void CallSymbolTracer(JSTracer* trc, JS::Heap<JS::Symbol*>* bip,
-                                 const char* name) {
-  JS::TraceEdge(trc, bip, name);
-}
-
-extern "C" void CallBigIntTracer(JSTracer* trc, JS::Heap<JS::BigInt*>* bip,
-                                 const char* name) {
-  JS::TraceEdge(trc, bip, name);
-}
-
-extern "C" void CallScriptTracer(JSTracer* trc, JS::Heap<JSScript*>* scriptp,
-                                 const char* name) {
-  JS::TraceEdge(trc, scriptp, name);
-}
-
-extern "C" void CallFunctionTracer(JSTracer* trc, JS::Heap<JSFunction*>* funp,
+  extern "C" void CallObjectTracer(JSTracer* trc, JS::Heap<JSObject*>* objp,
                                    const char* name) {
-  JS::TraceEdge(trc, funp, name);
-}
-
-void CallUnbarrieredObjectTracer(JSTracer* trc, JSObject** objp,
-                                 const char* name) {
-  js::UnsafeTraceManuallyBarrieredEdge(trc, objp, name);
-}
-
-void CallObjectRootTracer(JSTracer* trc, JSObject** objp, const char* name) {
-  JS::TraceRoot(trc, objp, name);
-}
-
-extern "C" void CallValueRootTracer(JSTracer* trc, JS::Value* valp,
-                                    const char* name) {
-  JS::TraceRoot(trc, valp, name);
-}
-
-extern "C" void CallPropertyDescriptorTracer(JSTracer* trc,
-                                             JS::PropertyDescriptor* desc) {
-  desc->trace(trc);
-}
-
-extern "C" void Servo_JS_HeapObjectWriteBarriers(JSObject** objp,
-                                                 JSObject* prev,
-                                                 JSObject* next) {
-  JS::HeapObjectWriteBarriers(objp, prev, next);
-}
-extern "C" void Servo_JS_HeapStringWriteBarriers(JSString** strp,
-                                                 JSString* prev,
-                                                 JSString* next) {
-  JS::HeapStringWriteBarriers(strp, prev, next);
-}
-extern "C" void Servo_JS_HeapBigIntWriteBarriers(JS::BigInt** bip,
-                                                 JS::BigInt* prev,
-                                                 JS::BigInt* next) {
-  JS::HeapBigIntWriteBarriers(bip, prev, next);
-}
-extern "C" void Servo_JS_HeapScriptWriteBarriers(JSScript** scriptp,
-                                                 JSScript* prev,
-                                                 JSScript* next) {
-  JS::HeapScriptWriteBarriers(scriptp, prev, next);
-}
-extern "C" void Servo_JS_HeapValueWriteBarriers(JS::Value* valuep,
-                                                const JS::Value* prev,
-                                                const JS::Value* next) {
-  JS::HeapValueWriteBarriers(valuep, *prev, *next);
-}
-extern "C" void Servo_js_TraceValueArray(JSTracer* trc, size_t length,
-                                         JS::Value* elements) {
-  js::TraceValueArray(trc, length, elements);
-}
-
-bool IsDebugBuild() {
-#ifdef JS_DEBUG
-  return true;
-#else
-  return false;
-#endif
-}
-
-#define JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Type, type)                    \
-  void Get##Type##ArrayLengthAndData(JSObject* obj, size_t* length,       \
-                                     bool* isSharedMemory, type** data) { \
-    js::Get##Type##ArrayLengthAndData(obj, length, isSharedMemory, data); \
+    JS::TraceEdge(trc, objp, name);
   }
 
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Int8, int8_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint8, uint8_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint8Clamped, uint8_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Int16, int16_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint16, uint16_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Int32, int32_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint32, uint32_t)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Float32, float)
-JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Float64, double)
+  extern "C" void CallStringTracer(JSTracer* trc, JS::Heap<JSString*>* strp,
+                                   const char* name) {
+    JS::TraceEdge(trc, strp, name);
+  }
 
-#undef JS_DEFINE_DATA_AND_LENGTH_ACCESSOR
+  extern "C" void CallSymbolTracer(JSTracer* trc, JS::Heap<JS::Symbol*>* bip,
+                                   const char* name) {
+    JS::TraceEdge(trc, bip, name);
+  }
 
-JSAutoStructuredCloneBuffer* NewJSAutoStructuredCloneBuffer(
-    JS::StructuredCloneScope scope,
-    const JSStructuredCloneCallbacks* callbacks) {
-  return js_new<JSAutoStructuredCloneBuffer>(scope, callbacks, nullptr);
-}
+  extern "C" void CallBigIntTracer(JSTracer* trc, JS::Heap<JS::BigInt*>* bip,
+                                   const char* name) {
+    JS::TraceEdge(trc, bip, name);
+  }
 
-void DeleteJSAutoStructuredCloneBuffer(JSAutoStructuredCloneBuffer* buf) {
-  js_delete(buf);
-}
+  extern "C" void CallScriptTracer(JSTracer* trc, JS::Heap<JSScript*>* scriptp,
+                                   const char* name) {
+    JS::TraceEdge(trc, scriptp, name);
+  }
 
-size_t GetLengthOfJSStructuredCloneData(JSStructuredCloneData* data) {
-  assert(data != nullptr);
-  return data->Size();
-}
+  extern "C" void CallFunctionTracer(JSTracer* trc, JS::Heap<JSFunction*>* funp,
+                                     const char* name) {
+    JS::TraceEdge(trc, funp, name);
+  }
 
-void CopyJSStructuredCloneData(JSStructuredCloneData* src, uint8_t* dest) {
-  assert(src != nullptr);
-  assert(dest != nullptr);
+  void CallUnbarrieredObjectTracer(JSTracer* trc, JSObject** objp,
+                                   const char* name) {
+    js::UnsafeTraceManuallyBarrieredEdge(trc, objp, name);
+  }
 
-  size_t bytes_copied = 0;
+  void CallObjectRootTracer(JSTracer* trc, JSObject** objp, const char* name) {
+    JS::TraceRoot(trc, objp, name);
+  }
 
-  src->ForEachDataChunk([&](const char* aData, size_t aSize) {
-    memcpy(dest + bytes_copied, aData, aSize);
-    bytes_copied += aSize;
+  extern "C" void CallValueRootTracer(JSTracer* trc, JS::Value* valp,
+                                      const char* name) {
+    JS::TraceRoot(trc, valp, name);
+  }
+
+  extern "C" void CallPropertyDescriptorTracer(JSTracer* trc,
+                                               JS::PropertyDescriptor* desc) {
+    desc->trace(trc);
+  }
+
+  extern "C" void Servo_JS_HeapObjectWriteBarriers(JSObject** objp,
+                                                   JSObject* prev,
+                                                   JSObject* next) {
+    JS::HeapObjectWriteBarriers(objp, prev, next);
+  }
+  extern "C" void Servo_JS_HeapStringWriteBarriers(JSString** strp,
+                                                   JSString* prev,
+                                                   JSString* next) {
+    JS::HeapStringWriteBarriers(strp, prev, next);
+  }
+  extern "C" void Servo_JS_HeapBigIntWriteBarriers(JS::BigInt** bip,
+                                                   JS::BigInt* prev,
+                                                   JS::BigInt* next) {
+    JS::HeapBigIntWriteBarriers(bip, prev, next);
+  }
+  extern "C" void Servo_JS_HeapScriptWriteBarriers(JSScript** scriptp,
+                                                   JSScript* prev,
+                                                   JSScript* next) {
+    JS::HeapScriptWriteBarriers(scriptp, prev, next);
+  }
+  extern "C" void Servo_JS_HeapValueWriteBarriers(JS::Value* valuep,
+                                                  const JS::Value* prev,
+                                                  const JS::Value* next) {
+    JS::HeapValueWriteBarriers(valuep, *prev, *next);
+  }
+  extern "C" void Servo_js_TraceValueArray(JSTracer* trc, size_t length,
+                                           JS::Value* elements) {
+    js::TraceValueArray(trc, length, elements);
+  }
+
+  bool IsDebugBuild() {
+  #ifdef JS_DEBUG
     return true;
-  });
-}
-
-bool WriteBytesToJSStructuredCloneData(const uint8_t* src, size_t len,
-                                       JSStructuredCloneData* dest) {
-  assert(src != nullptr);
-  assert(dest != nullptr);
-
-  return dest->AppendBytes(reinterpret_cast<const char*>(src), len);
-}
-
-// MSVC uses a different calling convention for functions
-// that return non-POD values. Unfortunately, this includes anything
-// with a constructor, such as JS::Value and JS::RegExpFlags, so we
-// can't call these from Rust. These wrapper functions are only here
-// to ensure the calling convention is right.
-// https://web.archive.org/web/20180929193700/https://mozilla.logbot.info/jsapi/20180622#c14918658
-
-void JS_DequeueNextMicroTask(JSContext* cx,
-                             JS::MutableHandle<JS::GenericMicroTask> task) {
-  task.set(JS::DequeueNextMicroTask(cx));
-}
-
-void JS_GetPromiseResult(JS::HandleObject promise,
-                         JS::MutableHandleValue dest) {
-  dest.set(JS::GetPromiseResult(promise));
-}
-
-void JS_GetScriptPrivate(JSScript* script, JS::MutableHandleValue dest) {
-  dest.set(JS::GetScriptPrivate(script));
-}
-
-void JS_GetModulePrivate(JSObject* module, JS::MutableHandleValue dest) {
-  dest.set(JS::GetModulePrivate(module));
-}
-
-void JS_GetScriptedCallerPrivate(JSContext* cx, JS::MutableHandleValue dest) {
-  dest.set(JS::GetScriptedCallerPrivate(cx));
-}
-
-void JS_GetNaNValue(JSContext* cx, JS::Value* dest) { *dest = JS::NaNValue(); }
-
-void JS_GetPositiveInfinityValue(JSContext* cx, JS::Value* dest) {
-  *dest = JS::InfinityValue();
-}
-
-void JS_GetEmptyStringValue(JSContext* cx, JS::Value* dest) {
-  *dest = JS_GetEmptyStringValue(cx);
-}
-
-void JS_GetReservedSlot(JSObject* obj, uint32_t index, JS::Value* dest) {
-  *dest = JS::GetReservedSlot(obj, index);
-}
-
-void JS_GetRegExpFlags(JSContext* cx, JS::HandleObject obj,
-                       JS::RegExpFlags* flags) {
-  *flags = JS::GetRegExpFlags(cx, obj);
-}
-
-// keep this in sync with EncodedStringCallback in glue.rs
-typedef void (*EncodedStringCallback)(const char*);
-
-void EncodeStringToUTF8(JSContext* cx, JS::HandleString str,
-                        EncodedStringCallback cb) {
-  JS::UniqueChars chars = JS_EncodeStringToUTF8(cx, str);
-  cb(chars.get());
-}
-
-JSString* JS_ForgetStringLinearness(JSLinearString* str) {
-  return JS_FORGET_STRING_LINEARNESS(str);
-}
-
-RustJobQueue* CreateJobQueue(const JobQueueTraps* aTraps) {
-  return new RustJobQueue(*aTraps);
-}
-
-void DeleteJobQueue(RustJobQueue* queue) { delete queue; }
-
-JSExternalStringCallbacks* CreateJSExternalStringCallbacks(
-    const JSExternalStringCallbacksTraps* aTraps, void* privateData) {
-  return new RustJSExternalStringCallbacks(*aTraps, privateData);
-}
-
-void DeleteJSExternalStringCallbacks(JSExternalStringCallbacks* callbacks) {
-  delete static_cast<RustJSExternalStringCallbacks*>(callbacks);
-}
-
-struct DispatchablePointer {
-  js::UniquePtr<JS::Dispatchable> ptr;
-};
-
-typedef bool (*RustDispatchToEventLoopCallback)(void* closure,
-                                                DispatchablePointer* ptr);
-
-struct EventLoopCallbackData {
-  RustDispatchToEventLoopCallback dispatchCallback;
-  void* closure;
-};
-
-bool DispatchToEventLoop(void* closure,
-                         js::UniquePtr<JS::Dispatchable>&& dispatchable) {
-  DispatchablePointer* wrapper =
-      new DispatchablePointer{std::move(dispatchable)};
-  auto data = static_cast<EventLoopCallbackData*>(closure);
-  return data->dispatchCallback(data->closure, wrapper);
-}
-
-void SetUpEventLoopDispatch(JSContext* cx,
-                            RustDispatchToEventLoopCallback callback,
-                            JS::AsyncTaskStartedCallback startedCallback,
-                            JS::AsyncTaskFinishedCallback finishedCallback,
-                            void* closure) {
-  // Intentionally leaked; this data needs to live as long as the JS runtime.
-  EventLoopCallbackData* data = new EventLoopCallbackData{
-      callback,
-      closure,
-  };
-  JS::InitAsyncTaskCallbacks(cx, DispatchToEventLoop, nullptr, startedCallback,
-                             finishedCallback, data);
-}
-
-void DispatchableRun(JSContext* cx, DispatchablePointer* ptr,
-                     JS::Dispatchable::MaybeShuttingDown mb) {
-  JS::Dispatchable::Run(cx, std::move(ptr->ptr), mb);
-  delete ptr;
-}
-
-bool StreamConsumerConsumeChunk(JS::StreamConsumer* sc, const uint8_t* begin,
-                                size_t length) {
-  return sc->consumeChunk(begin, length);
-}
-
-void StreamConsumerStreamEnd(JS::StreamConsumer* sc) { sc->streamEnd(); }
-
-void StreamConsumerStreamError(JS::StreamConsumer* sc, size_t errorCode) {
-  sc->streamError(errorCode);
-}
-
-void StreamConsumerNoteResponseURLs(JS::StreamConsumer* sc,
-                                    const char* maybeUrl,
-                                    const char* maybeSourceMapUrl) {
-  sc->noteResponseURLs(maybeUrl, maybeSourceMapUrl);
-}
-
-bool DescribeScriptedCaller(JSContext* cx, char* buffer, size_t buflen,
-                            uint32_t* line, uint32_t* col) {
-  JS::AutoFilename filename;
-  JS::ColumnNumberOneOrigin column;
-  if (!JS::DescribeScriptedCaller(&filename, cx, line, &column)) {
+  #else
     return false;
+  #endif
   }
-  *col = column.oneOriginValue() - 1;
-  strncpy(buffer, filename.get(), buflen);
-  return true;
-}
 
-typedef void (*StringCallback)(const char* ptr, size_t len, void* target);
+  #define JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Type, type)                    \
+    void Get##Type##ArrayLengthAndData(JSObject* obj, size_t* length,       \
+                                       bool* isSharedMemory, type** data) { \
+      js::Get##Type##ArrayLengthAndData(obj, length, isSharedMemory, data); \
+    }
 
-bool PendingExceptionStackInfo(JSContext* cx, StringCallback callback,
-                               void* message_target, void* filename_target,
-                               uint32_t* line, uint32_t* col,
-                               JS::MutableHandleValue dest) {
-  JS::ExceptionStack stack(cx);
-  JS::ErrorReportBuilder builder(cx);
-  if (JS::StealPendingExceptionStack(cx, &stack) &&
-      builder.init(cx, stack, JS::ErrorReportBuilder::WithSideEffects)) {
-    JSErrorReport* aReport = builder.report();
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Int8, int8_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint8, uint8_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint8Clamped, uint8_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Int16, int16_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint16, uint16_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Int32, int32_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Uint32, uint32_t)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Float32, float)
+  JS_DEFINE_DATA_AND_LENGTH_ACCESSOR(Float64, double)
 
-    if (!aReport || aReport->isWarning()) {
+  #undef JS_DEFINE_DATA_AND_LENGTH_ACCESSOR
+
+  JSAutoStructuredCloneBuffer* NewJSAutoStructuredCloneBuffer(
+      JS::StructuredCloneScope scope,
+      const JSStructuredCloneCallbacks* callbacks) {
+    return js_new<JSAutoStructuredCloneBuffer>(scope, callbacks, nullptr);
+  }
+
+  void DeleteJSAutoStructuredCloneBuffer(JSAutoStructuredCloneBuffer* buf) {
+    js_delete(buf);
+  }
+
+  size_t GetLengthOfJSStructuredCloneData(JSStructuredCloneData* data) {
+    assert(data != nullptr);
+    return data->Size();
+  }
+
+  void CopyJSStructuredCloneData(JSStructuredCloneData* src, uint8_t* dest) {
+    assert(src != nullptr);
+    assert(dest != nullptr);
+
+    size_t bytes_copied = 0;
+
+    src->ForEachDataChunk([&](const char* aData, size_t aSize) {
+      memcpy(dest + bytes_copied, aData, aSize);
+      bytes_copied += aSize;
+      return true;
+    });
+  }
+
+  bool WriteBytesToJSStructuredCloneData(const uint8_t* src, size_t len,
+                                         JSStructuredCloneData* dest) {
+    assert(src != nullptr);
+    assert(dest != nullptr);
+
+    return dest->AppendBytes(reinterpret_cast<const char*>(src), len);
+  }
+
+  // MSVC uses a different calling convention for functions
+  // that return non-POD values. Unfortunately, this includes anything
+  // with a constructor, such as JS::Value and JS::RegExpFlags, so we
+  // can't call these from Rust. These wrapper functions are only here
+  // to ensure the calling convention is right.
+  // https://web.archive.org/web/20180929193700/https://mozilla.logbot.info/jsapi/20180622#c14918658
+
+  void JS_DequeueNextMicroTask(JSContext* cx,
+                               JS::MutableHandle<JS::GenericMicroTask> task) {
+    task.set(JS::DequeueNextMicroTask(cx));
+  }
+
+  void JS_GetPromiseResult(JS::HandleObject promise,
+                           JS::MutableHandleValue dest) {
+    dest.set(JS::GetPromiseResult(promise));
+  }
+
+  void JS_GetScriptPrivate(JSScript* script, JS::MutableHandleValue dest) {
+    dest.set(JS::GetScriptPrivate(script));
+  }
+
+  void JS_GetModulePrivate(JSObject* module, JS::MutableHandleValue dest) {
+    dest.set(JS::GetModulePrivate(module));
+  }
+
+  void JS_GetScriptedCallerPrivate(JSContext* cx, JS::MutableHandleValue dest) {
+    dest.set(JS::GetScriptedCallerPrivate(cx));
+  }
+
+  void JS_GetNaNValue(JSContext* cx, JS::Value* dest) { *dest = JS::NaNValue(); }
+
+  void JS_GetPositiveInfinityValue(JSContext* cx, JS::Value* dest) {
+    *dest = JS::InfinityValue();
+  }
+
+  void JS_GetEmptyStringValue(JSContext* cx, JS::Value* dest) {
+    *dest = JS_GetEmptyStringValue(cx);
+  }
+
+  void JS_GetReservedSlot(JSObject* obj, uint32_t index, JS::Value* dest) {
+    *dest = JS::GetReservedSlot(obj, index);
+  }
+
+  void JS_GetRegExpFlags(JSContext* cx, JS::HandleObject obj,
+                         JS::RegExpFlags* flags) {
+    *flags = JS::GetRegExpFlags(cx, obj);
+  }
+
+  // keep this in sync with EncodedStringCallback in glue.rs
+  typedef void (*EncodedStringCallback)(const char*);
+
+  void EncodeStringToUTF8(JSContext* cx, JS::HandleString str,
+                          EncodedStringCallback cb) {
+    JS::UniqueChars chars = JS_EncodeStringToUTF8(cx, str);
+    cb(chars.get());
+  }
+
+  JSString* JS_ForgetStringLinearness(JSLinearString* str) {
+    return JS_FORGET_STRING_LINEARNESS(str);
+  }
+
+  RustJobQueue* CreateJobQueue(const JobQueueTraps* aTraps) {
+    return new RustJobQueue(*aTraps);
+  }
+
+  void DeleteJobQueue(RustJobQueue* queue) { delete queue; }
+
+  JSExternalStringCallbacks* CreateJSExternalStringCallbacks(
+      const JSExternalStringCallbacksTraps* aTraps, void* privateData) {
+    return new RustJSExternalStringCallbacks(*aTraps, privateData);
+  }
+
+  void DeleteJSExternalStringCallbacks(JSExternalStringCallbacks* callbacks) {
+    delete static_cast<RustJSExternalStringCallbacks*>(callbacks);
+  }
+
+  struct DispatchablePointer {
+    js::UniquePtr<JS::Dispatchable> ptr;
+  };
+
+  typedef bool (*RustDispatchToEventLoopCallback)(void* closure,
+                                                  DispatchablePointer* ptr);
+
+  struct EventLoopCallbackData {
+    RustDispatchToEventLoopCallback dispatchCallback;
+    void* closure;
+  };
+
+  bool DispatchToEventLoop(void* closure,
+                           js::UniquePtr<JS::Dispatchable>&& dispatchable) {
+    DispatchablePointer* wrapper =
+        new DispatchablePointer{std::move(dispatchable)};
+    auto data = static_cast<EventLoopCallbackData*>(closure);
+    return data->dispatchCallback(data->closure, wrapper);
+  }
+
+  void SetUpEventLoopDispatch(JSContext* cx,
+                              RustDispatchToEventLoopCallback callback,
+                              JS::AsyncTaskStartedCallback startedCallback,
+                              JS::AsyncTaskFinishedCallback finishedCallback,
+                              void* closure) {
+    // Intentionally leaked; this data needs to live as long as the JS runtime.
+    EventLoopCallbackData* data = new EventLoopCallbackData{
+        callback,
+        closure,
+    };
+    JS::InitAsyncTaskCallbacks(cx, DispatchToEventLoop, nullptr, startedCallback,
+                               finishedCallback, data);
+  }
+
+  void DispatchableRun(JSContext* cx, DispatchablePointer* ptr,
+                       JS::Dispatchable::MaybeShuttingDown mb) {
+    JS::Dispatchable::Run(cx, std::move(ptr->ptr), mb);
+    delete ptr;
+  }
+
+  bool StreamConsumerConsumeChunk(JS::StreamConsumer* sc, const uint8_t* begin,
+                                  size_t length) {
+    return sc->consumeChunk(begin, length);
+  }
+
+  void StreamConsumerStreamEnd(JS::StreamConsumer* sc) { sc->streamEnd(); }
+
+  void StreamConsumerStreamError(JS::StreamConsumer* sc, size_t errorCode) {
+    sc->streamError(errorCode);
+  }
+
+  void StreamConsumerNoteResponseURLs(JS::StreamConsumer* sc,
+                                      const char* maybeUrl,
+                                      const char* maybeSourceMapUrl) {
+    sc->noteResponseURLs(maybeUrl, maybeSourceMapUrl);
+  }
+
+  bool DescribeScriptedCaller(JSContext* cx, char* buffer, size_t buflen,
+                              uint32_t* line, uint32_t* col) {
+    JS::AutoFilename filename;
+    JS::ColumnNumberOneOrigin column;
+    if (!JS::DescribeScriptedCaller(&filename, cx, line, &column)) {
       return false;
     }
-
-    const char* message = aReport->message().c_str();
-    if (!message) {
-      message = builder.toStringResult().c_str();
-    }
-
-    callback(message, strlen(message), message_target);
-
-    const char* filename = aReport->filename.c_str();
-    if (filename) {
-      callback(filename, strlen(filename), filename_target);
-    }
-
-    *line = aReport->lineno;
-    *col = aReport->column.oneOriginValue();
-    dest.set(stack.exception());
-
+    *col = column.oneOriginValue() - 1;
+    strncpy(buffer, filename.get(), buflen);
     return true;
   }
 
-  return false;
-}
+  typedef void (*StringCallback)(const char* ptr, size_t len, void* target);
 
-void SetDataPropertyDescriptor(JS::MutableHandle<JS::PropertyDescriptor> desc,
-                               JS::HandleValue value, uint32_t attrs) {
-  desc.set(JS::PropertyDescriptor::Data(value, attrs));
-}
+  bool PendingExceptionStackInfo(JSContext* cx, StringCallback callback,
+                                 void* message_target, void* filename_target,
+                                 uint32_t* line, uint32_t* col,
+                                 JS::MutableHandleValue dest) {
+    JS::ExceptionStack stack(cx);
+    JS::ErrorReportBuilder builder(cx);
+    if (JS::StealPendingExceptionStack(cx, &stack) &&
+        builder.init(cx, stack, JS::ErrorReportBuilder::WithSideEffects)) {
+      JSErrorReport* aReport = builder.report();
 
-void SetAccessorPropertyDescriptor(
-    JS::MutableHandle<JS::PropertyDescriptor> desc, JS::HandleObject getter,
-    JS::HandleObject setter, uint32_t attrs) {
-  desc.set(JS::PropertyDescriptor::Accessor(getter, setter, attrs));
-}
+      if (!aReport || aReport->isWarning()) {
+        return false;
+      }
 
-void DumpJSStack(JSContext* cx, bool showArgs, bool showLocals,
-                 bool showThisProps) {
-  JS::AutoSaveExceptionState state(cx);
+      const char* message = aReport->message().c_str();
+      if (!message) {
+        message = builder.toStringResult().c_str();
+      }
 
-  JS::UniqueChars buf =
-      JS::FormatStackDump(cx, showArgs, showLocals, showThisProps);
+      callback(message, strlen(message), message_target);
 
-  state.restore();
+      const char* filename = aReport->filename.c_str();
+      if (filename) {
+        callback(filename, strlen(filename), filename_target);
+      }
 
-  printf("%s\n", buf.get());
-}
+      *line = aReport->lineno;
+      *col = aReport->column.oneOriginValue();
+      dest.set(stack.exception());
 
-uint32_t StackGCVectorValueLength(
-    JS::Handle<JS::StackGCVector<JS::Value>> vec) {
-  return vec.length();
-}
+      return true;
+    }
 
-uint32_t StackGCVectorStringLength(
-    JS::Handle<JS::StackGCVector<JSString*>> vec) {
-  return vec.length();
-}
+    return false;
+  }
 
-const JS::Value* StackGCVectorValueAtIndex(
-    JS::Handle<JS::StackGCVector<JS::Value>> vec, uint32_t index) {
-  return vec.begin() + index;
-}
+  void SetDataPropertyDescriptor(JS::MutableHandle<JS::PropertyDescriptor> desc,
+                                 JS::HandleValue value, uint32_t attrs) {
+    desc.set(JS::PropertyDescriptor::Data(value, attrs));
+  }
 
-JSString* const* StackGCVectorStringAtIndex(
-    JS::Handle<JS::StackGCVector<JSString*>> vec, uint32_t index) {
-  return vec.begin() + index;
-}
+  void SetAccessorPropertyDescriptor(
+      JS::MutableHandle<JS::PropertyDescriptor> desc, JS::HandleObject getter,
+      JS::HandleObject setter, uint32_t attrs) {
+    desc.set(JS::PropertyDescriptor::Accessor(getter, setter, attrs));
+  }
+
+  void DumpJSStack(JSContext* cx, bool showArgs, bool showLocals,
+                   bool showThisProps) {
+    JS::AutoSaveExceptionState state(cx);
+
+    JS::UniqueChars buf =
+        JS::FormatStackDump(cx, showArgs, showLocals, showThisProps);
+
+    state.restore();
+
+    printf("%s\n", buf.get());
+  }
+
+  uint32_t StackGCVectorValueLength(
+      JS::Handle<JS::StackGCVector<JS::Value>> vec) {
+    return vec.length();
+  }
+
+  uint32_t StackGCVectorStringLength(
+      JS::Handle<JS::StackGCVector<JSString*>> vec) {
+    return vec.length();
+  }
+
+  const JS::Value* StackGCVectorValueAtIndex(
+      JS::Handle<JS::StackGCVector<JS::Value>> vec, uint32_t index) {
+    return vec.begin() + index;
+  }
+
+  JSString* const* StackGCVectorStringAtIndex(
+      JS::Handle<JS::StackGCVector<JSString*>> vec, uint32_t index) {
+    return vec.begin() + index;
+  }
 
 }  // extern "C"
 
