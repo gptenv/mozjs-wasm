@@ -1,0 +1,21 @@
+diff --git a/build/moz.configure/toolchain.configure b/build/moz.configure/toolchain.configure
+index dff149b..b7e6d06 100755
+--- a/build/moz.configure/toolchain.configure
++++ b/build/moz.configure/toolchain.configure
+@@ -1823,7 +1823,15 @@ def select_linker_tmpl(host_or_target):
+         if linker:
+             result = try_linker(linker)
+             if result is None:
+-                die("Could not use {} as linker".format(linker))
++                # OpenHarmony toolchains often fail the version probe with --sysroot/--target
++                # even when ld.lld is present and usable. Force lld when requested.
++                if target.raw_os.endswith("-ohos") and linker == "lld":
++                    result = namespace(
++                        KIND="lld",
++                        LINKER_FLAG=["-fuse-ld=lld"],
++                    )
++                else:
++                    die("Could not use {} as linker".format(linker))
+ 
+         if (
+             result is None
