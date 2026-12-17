@@ -161,11 +161,10 @@ ifneq ($(HOST),$(TARGET))
 		# Force lld for OpenHarmony, matching Android practice.
 		# Prebuilt or SDK clang may fail automatic linker detection during configure.
 		CONFIGURE_FLAGS += --enable-linker=lld
-		# Ensure ld.lld from the same toolchain is used
-		ifneq (,$(CC))
-			LD = $(dir $(CC))ld.lld
-			export LD
-		endif
+		# Ensure ld.lld from the same toolchain is used.
+		# Use recursive assignment so it is evaluated after CC is set.
+		LD = $(dir $(CC))ld.lld
+		export LD
 	endif
 
 	ifeq ($(WINDOWS),)
