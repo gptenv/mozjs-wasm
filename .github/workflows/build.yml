@@ -249,6 +249,8 @@ jobs:
           version: "6.0.0.1"
       - name: Install cargo-ohos
         run: cargo install cargo-ohos@0.3.0
+      - name: Install dependencies for prebuilt OpenHarmony tools
+        run: sudo apt-get update && sudo apt-get install -y libxml2
       - name: Install Rust
         uses: dtolnay/rust-toolchain@master
         id: toolchain
