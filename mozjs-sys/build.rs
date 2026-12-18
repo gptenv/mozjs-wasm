@@ -293,6 +293,7 @@ fn build_spidermonkey(build_dir: &Path) {
     if target.contains("windows") {
         let mut make_static = cc::Build::new();
         make_static.prefer_clang_cl_over_msvc(true);
+        make_static.cargo_metadata(false);
         make_static.out_dir(join_path(build_dir, "js/src/build"));
         fs::read_to_string(join_path(build_dir, "js/src/build/js_static_lib.list"))
             .unwrap()
