@@ -28,10 +28,40 @@ pub unsafe extern "C" fn mozilla_properties_glue_add_property_ranges(
     // For now, let's use ICU4X to handle only what we no longer
     // have ICU4C support for.
     match name {
-        b"ASCII" => {
-            // TODO: implement
+        b"Changes_When_NFKC_Casefolded" | b"CWKCF" | b"Changes_When_Casefolded" | b"CWCF" => {}
+        _ => {
+            return false;
         }
-        _ => {}
+    }
+    let Some(prop) = icu_properties::CodePointSetData::new_for_ecma262(name) else {
+        return false;
+    };
+    if needs_case_folding {
+        let mut builder = CodePointInversionListBuilder::new();
+        let mapper = icu_casemap::CaseMapperBorrowed::new();
+        for range in prop.iter_ranges() {
+            builder.add_range32(range.clone());
+            for u in range {
+                if let Some(c) = char::from_u32(u) {
+                    mapper.add_case_closure_to(c, &mut builder);
+                }
+            }
+        }
+        if negate {
+            builder.complement();
+        }
+        let set = builder.build();
+        for range in set.iter_ranges() {
+            js_irregexp_add_range_to_zone_list(list, zone, *range.start(), *range.end());
+        }
+    } else if negate {
+        for range in prop.iter_ranges_complemented() {
+            js_irregexp_add_range_to_zone_list(list, zone, *range.start(), *range.end());
+        }
+    } else {
+        for range in prop.iter_ranges() {
+            js_irregexp_add_range_to_zone_list(list, zone, *range.start(), *range.end());
+        }
     }
     true
 }
