@@ -235,12 +235,30 @@ jobs:
       - name: Install dependencies for prebuilt OpenHarmony tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxml2-16
-          # Create compatibility symlink for prebuilt tools expecting libxml2.so.2
-          if [ ! -e /usr/lib/x86_64-linux-gnu/libxml2.so.2 ] && [ -e /usr/lib/x86_64-linux-gnu/libxml2.so.16 ]; then
-            sudo ln -sf /usr/lib/x86_64-linux-gnu/libxml2.so.16 /usr/lib/x86_64-linux-gnu/libxml2.so.2
+          # libxml2 package name differs between Ubuntu 24.04 (libxml2) and 26.04 (libxml2-16)
+          if apt-cache show libxml2-16 >/dev/null 2>&1; then
+            sudo apt-get install -y libxml2-16
+          else
+            sudo apt-get install -y libxml2
+          fi
+          # Ensure libxml2.so.2 exists for prebuilt LLVM 19 tools (SONAME changed to 16 in newer libxml2)
+          LIBDIR=/usr/lib/x86_64-linux-gnu
+          if [ ! -e "$LIBDIR/libxml2.so.2" ]; then
+            if [ -e "$LIBDIR/libxml2.so.16" ]; then
+              sudo ln -sf "$LIBDIR/libxml2.so.16" "$LIBDIR/libxml2.so.2"
+            else
+              # Fallback: find any libxml2.so.* and symlink it
+              XMLLIB=$(find "$LIBDIR" -name 'libxml2.so.*' -type f -o -name 'libxml2.so.*' -type l | head -n1)
+              if [ -n "$XMLLIB" ]; then
+                sudo ln -sf "$XMLLIB" "$LIBDIR/libxml2.so.2"
+              else
+                echo "Warning: could not find libxml2 library to create compatibility symlink"
+              fi
+            fi
           fi
           sudo ldconfig
+          echo "LD_LIBRARY_PATH=$LIBDIR:${LD_LIBRARY_PATH:-}" >> $GITHUB_ENV
+          ls -l "$LIBDIR"/libxml2.so* || true
       - name: Install Rust
         uses: dtolnay/rust-toolchain@master
         id: toolchain
