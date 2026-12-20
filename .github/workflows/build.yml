@@ -145,7 +145,13 @@ jobs:
         run: |
           choco install llvm --version=20.1.8 -y
           echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\lib" >> $env:GITHUB_ENV
+      - name: Install MozTools
+        run: |
+          Invoke-WebRequest -Uri https://github.com/servo/servo-build-deps/releases/download/msvc-deps/moztools-4.0.zip -OutFile moztools.zip
+          Expand-Archive -Path moztools.zip -DestinationPath C:\\
+          echo "MOZTOOLS_PATH=C:\\moztools-4.0" >> $env:GITHUB_ENV
       - name: Run sccache-cache
+        if: ${{ !contains(matrix.platform.os, 'arm') }}
         uses: mozilla-actions/sccache-action@v0.0.9
         with:
           version: "v0.12.0"
@@ -193,7 +199,8 @@ jobs:
           components: "rustfmt"
       - name: Build
         env:
-          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_API_LEVEL: 24
         run: |
           cargo +${{ steps.toolchain.outputs.name }} build --verbose --target ${{ matrix.target }}
       - name: Upload artifact
