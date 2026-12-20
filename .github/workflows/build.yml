@@ -143,8 +143,22 @@ jobs:
           components: "rustfmt"
       - name: Install deps
         run: |
-          choco install llvm --version=22.1.8 -y
+          # Uninstall any existing LLVM to avoid version conflicts with preinstalled Clang 20
+          choco uninstall llvm -y --ignore-unfound || true
+          # Download and install official LLVM 22.1.8 for the correct architecture
+          $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or "${{ matrix.platform.os }}" -like "*arm*") { "woa64" } else { "win64" }
+          $url = "https://github.com/llvm/llvm-project/releases/download/llvmorg-22.1.8/LLVM-22.1.8-$arch.exe"
+          $installer = "$env:TEMP\LLVM-22.1.8-$arch.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList "/S" -Wait
+          # Ensure PATH prioritizes the new LLVM
+          $llvmPath = "C:\Program Files\LLVM\bin"
+          $env:PATH = "$llvmPath;$env:PATH"
+          echo "PATH=$llvmPath;$env:PATH" >> $env:GITHUB_ENV
           echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\lib" >> $env:GITHUB_ENV
+          # Verify version
+          & "$llvmPath\clang-cl.exe" --version
+
       - name: Install MozTools
         run: |
           Invoke-WebRequest -Uri https://github.com/servo/servo-build-deps/releases/download/msvc-deps/moztools-4.0.zip -OutFile moztools.zip
@@ -206,7 +220,7 @@ jobs:
       - name: Build
         env:
           ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
-          ANDROID_API_LEVEL: 24
+          ANDROID_API_LEVEL: 26
         run: |
           cargo +${{ steps.toolchain.outputs.name }} build --verbose --target ${{ matrix.target }}
       - name: Upload artifact
