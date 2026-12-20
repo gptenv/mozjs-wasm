@@ -6,3 +6,9 @@ linker = "lld-link.exe"
 
 [target.aarch64-pc-windows-msvc]
 linker = "lld-link.exe"
+
+[target.wasm32-wasip1]
+runner = "wasmtime"
+
+[target.wasm32-wasip2]
+runner = "wasmtime"
