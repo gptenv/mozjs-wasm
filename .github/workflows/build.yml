@@ -204,6 +204,8 @@ jobs:
         uses: KyleMayes/install-llvm-action@v2
         with:
           version: "20"
+      - name: Set LIBCLANG_PATH
+        run: echo "LIBCLANG_PATH=${LLVM_PATH}/lib" >> $GITHUB_ENV
       - name: Install NDK
         uses: nttld/setup-ndk@v1
         id: setup-ndk
@@ -223,6 +225,11 @@ jobs:
           ANDROID_API_LEVEL: 26
         run: |
           export PATH="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          # Host compilers for building tools like nsinstall during cross-compilation
+          export HOST_CC="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          export HOST_CXX="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          export HOST_AR="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          export HOST_RANLIB="${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib"
           case "${{ matrix.target }}" in
             aarch64-linux-android)
               export CC=aarch64-linux-android26-clang
@@ -249,6 +256,8 @@ jobs:
               export RANLIB=llvm-ranlib
               ;;
           esac
+          # Ensure bindgen uses the NDK target clang so it finds the correct sysroot and headers
+          export CLANG_PATH="$(command -v "$CC")"
           cargo +${{ steps.toolchain.outputs.name }} build --verbose --target ${{ matrix.target }}
       - name: Upload artifact
         if: ${{ env.NEW_RUST_CHECK == 'false' }}
