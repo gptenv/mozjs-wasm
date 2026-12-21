@@ -227,18 +227,26 @@ jobs:
             aarch64-linux-android)
               export CC=aarch64-linux-android26-clang
               export CXX=aarch64-linux-android26-clang++
+              export AR=llvm-ar
+              export RANLIB=llvm-ranlib
               ;;
             armv7-linux-androideabi)
               export CC=armv7a-linux-androideabi26-clang
               export CXX=armv7a-linux-androideabi26-clang++
+              export AR=llvm-ar
+              export RANLIB=llvm-ranlib
               ;;
             i686-linux-android)
               export CC=i686-linux-android26-clang
               export CXX=i686-linux-android26-clang++
+              export AR=llvm-ar
+              export RANLIB=llvm-ranlib
               ;;
             x86_64-linux-android)
               export CC=x86_64-linux-android26-clang
               export CXX=x86_64-linux-android26-clang++
+              export AR=llvm-ar
+              export RANLIB=llvm-ranlib
               ;;
           esac
           cargo +${{ steps.toolchain.outputs.name }} build --verbose --target ${{ matrix.target }}
