@@ -258,6 +258,9 @@ jobs:
           esac
           # Ensure bindgen uses the NDK target clang so it finds the correct sysroot and headers
           export CLANG_PATH="$(command -v "$CC")"
+          # Force bindgen's libclang to use the NDK sysroot and target so it does not
+          # pick up the host's /usr/include (which fails with missing bits/libc-header-start.h)
+          export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${ANDROID_NDK_ROOT}/toolchains/llvm/prebuilt/linux-x86_64/sysroot --target=${{ matrix.target }}"
           cargo +${{ steps.toolchain.outputs.name }} build --verbose --target ${{ matrix.target }}
       - name: Upload artifact
         if: ${{ env.NEW_RUST_CHECK == 'false' }}
