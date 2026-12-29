@@ -9,6 +9,13 @@ on:
     - cron: '0 6 * * 1'
   workflow_dispatch:
 
+
+# A newer push to main supersedes this workflow's older main runs.
+# Other branches and event types keep independent runs.
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'codeql-main' || format('codeql-main-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
 permissions:
   actions: read
   contents: read
